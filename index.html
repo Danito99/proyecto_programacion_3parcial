@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Dados · Proyecto 3er parcial</title>
+<meta name="claude:search" content="Práctica guiada y gamificada para programación de preparatoria: el alumno construye paso a paso un simulador de dos dados, desde el objetivo y el análisis hasta el algoritmo en PSeInt, el diagrama de flujo, la prueba de escritorio y el código en Python con Tkinter. Todo se teclea dentro de la página, con misiones, puntos de experiencia, insignias y un informe final en PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11142e);--card:light-dark(#ffffff,#1a1e44);--soft:light-dark(#eef1fb,#232857);--ink:light-dark(#1b1f3d,#eef0ff);--mute:light-dark(#5a6085,#a9aed6);--line:light-dark(#d9ddf0,#33397a);--indigo:#3f50a5;--indigo2:light-dark(#2f3d86,#0c0f26);--orange:#f7922f;--sky:#2a8fd3;--ok:light-dark(#11865a,#4fd39b);--bad:light-dark(#c8324a,#ff7b8e);--warn:light-dark(#9a5a00,#ffc067);--code:light-dark(#1d2142,#0a0c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+h1,h2,h3{font-family:"Bagel Fat One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+code,.mono,.codebox,.stepin,.console{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+.ko{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:700;color:var(--orange);font-size:1.1em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--indigo);color:#fff;position:relative;overflow:hidden}
+.top .in{max-width:1240px;margin:auto;padding:22px 20px 26px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center}
+.brand{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.brand img{width:74px;height:74px;border-radius:16px}
+.brand small{display:block;opacity:.85;font-size:14px}
+.top h1{font-size:clamp(34px,6vw,54px);margin:4px 0 8px}
+.top p{margin:0;opacity:.92;max-width:60ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.meta span{background:rgba(255,255,255,.13);border-radius:99px;padding:5px 12px;font-size:14px}
+.stagehero{height:210px;perspective:900px;display:flex;justify-content:center;align-items:center;gap:34px}
+@media(max-width:760px){.top .in{grid-template-columns:1fr}.stagehero{height:150px}}
+.die{width:var(--s,90px);height:var(--s,90px);position:relative;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.2,.8,.25,1.15)}
+.face{position:absolute;inset:0;background:#fff;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset 0 0 0 3px rgba(0,0,0,.07),inset 0 -6px 0 rgba(0,0,0,.08)}
+.face i{width:72%;height:72%;margin:auto;border-radius:50%;background:var(--indigo2,#2f3d86)}
+.die.o .face i{background:var(--orange)}
+.f1{transform:translateZ(calc(var(--s,90px)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--s,90px)/2))}
+.f2{transform:rotateY(90deg) translateZ(calc(var(--s,90px)/2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--s,90px)/2))}
+.f3{transform:rotateX(90deg) translateZ(calc(var(--s,90px)/2))}.f4{transform:rotateX(-90deg) translateZ(calc(var(--s,90px)/2))}
+.float{animation:flo 4s ease-in-out infinite}.float+.float{animation-delay:-2s}
+@keyframes flo{50%{translate:0 -12px}}
+</style>
+<header class="top">
+ <div class="in">
+  <div>
+   <div class="brand"><img src="data:image/png;base64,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" alt="Logotipo de Christel House México"><div><b>Christel House México</b><small>Preparatoria · Programación 12°</small></div></div>
+   <h1>Simulador de Dados</h1>
+   <p>Proyecto 3er parcial (semestre A). Vas a construir, paso a paso y con tus propias manos, un programa que lanza dos dados, los suma y decide si ganas o pierdes.</p>
+   <div class="meta"><span>Programación</span><span>Ciclo 2026-2027</span><span>Mtro. Daniel Espinosa Basurto</span><span>≈ 2 horas</span></div>
+  </div>
+  <div class="stagehero" aria-hidden="true"><div class="float"><div class="die" id="h1d"></div></div><div class="float"><div class="die o" id="h2d"></div></div></div>
+ </div>
+</header>
+
+<style>
+.hud{position:sticky;top:0;z-index:20;background:var(--indigo2);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.hud .in{max-width:1240px;margin:auto;padding:8px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px}
+.xp{flex:1 1 220px;display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:12px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),#ffc067);border-radius:99px;transition:width .6s}
+.lvl{font-weight:700;white-space:nowrap}
+.pill{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 11px;white-space:nowrap}
+.pill.alert{background:#c8324a}
+.nav{max-width:1240px;margin:16px auto 0;padding:0 20px;display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.nav button{flex:none;background:var(--soft);color:var(--mute);font-size:14px;min-height:40px;padding:8px 14px;border-radius:99px}
+.nav button.cur{background:var(--orange);color:#1b1f3d}
+.nav button.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.nav button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<div class="hud" id="hud"><div class="in">
+ <div class="xp"><span class="lvl" id="lvl">Dado novato</span><div class="bar"><b id="xpb"></b></div><span id="xpt">0 XP</span></div>
+ <span class="pill" id="tActive">⏱ 0:00</span>
+ <span class="pill" id="tLeaves">Salidas: 0</span>
+ <span class="pill" id="tPaste">Intentos de pegar: 0</span>
+</div></div>
+<nav class="nav" id="nav"></nav>
+
+<style>
+main{max-width:1240px;margin:auto;padding:18px 20px 120px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;margin-bottom:18px}
+.card.hi{border-color:var(--orange)}
+.mtitle{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.mtitle .num{flex:none;width:52px;height:52px;border-radius:16px;background:var(--orange);color:#1b1f3d;display:grid;place-items:center;font:28px "Bagel Fat One"}
+.mtitle h2{font-size:clamp(28px,4.5vw,40px);margin:0}
+.lead{color:var(--mute);max-width:70ch;margin:.2em 0 1em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.btn{background:var(--indigo);color:#fff}.btn:hover{filter:brightness(1.1)}
+.btn.o{background:var(--orange);color:#1b1f3d}.btn.g{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.fb{margin-top:12px;border-radius:14px;padding:12px 14px;display:none}
+.fb.show{display:block;animation:pop .3s}
+.fb.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--ink);border-left:6px solid var(--bad)}
+.fb.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);border-left:6px solid var(--ok)}
+.fb.info{background:var(--soft);border-left:6px solid var(--sky)}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.shake{animation:sh .4s}@keyframes sh{25%{translate:-8px}50%{translate:8px}75%{translate:-4px}}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.check{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.check li{padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--mute);font-size:15px}
+.check li.y{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.check li::before{content:"○ ";font-weight:700}.check li.y::before{content:"✔ "}
+.tip{background:var(--soft);border-radius:16px;padding:14px 16px;margin:12px 0;font-size:16px}
+.tip svg{width:34px;height:22px;flex:none}.tip b{color:var(--indigo)}:root[data-theme=dark] .tip b{color:#9fb0ff}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:14px 0}
+.rule{border-radius:18px;padding:16px;color:#fff}
+.rule big{display:block;font:34px "Bagel Fat One";line-height:1}
+.r1{background:#11865a}.r2{background:#c8324a}.r3{background:#b26b00}
+.wc{font-size:14px;color:var(--mute);margin-top:4px}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mute)}
+td input,td select{padding:8px;min-height:44px}
+td.okc{background:color-mix(in srgb,var(--ok) 14%,transparent)}td.badc{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.scroll{overflow-x:auto}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:0 0 16px}
+</style>
+<main id="stage"></main>
+
+<style>
+.ed{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.ed{grid-template-columns:1fr}}
+.codebox{background:var(--code);color:#e8eaff;border-radius:18px;padding:14px 0;font:14px/1.7 "JetBrains Mono",monospace;max-height:560px;overflow:auto}
+.codebox div{white-space:pre;padding-right:14px}
+.codebox div span.n{display:inline-block;width:42px;text-align:right;padding-right:12px;color:#6c72a8;user-select:none}
+.codebox div.new{animation:glow 1.2s}
+.codebox div.cur{background:rgba(247,146,47,.16)}
+@keyframes glow{from{background:rgba(79,211,155,.35)}}
+.k{color:#ff9bd2}.op{color:#ffb35c;font-weight:700;font-family:"Atkinson Hyperlegible",sans-serif;font-size:1.08em}.s{color:#9ff0b5}.c{color:#8a90c8;font-style:italic}.nn{color:#ffc067}
+.stepin{font-family:"JetBrains Mono",monospace;font-size:16px;white-space:pre;background:var(--code);color:#fff;border-color:#3a4180}
+.stepcount{font-size:14px;color:var(--mute)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700;color:var(--sky)}
+.hintbox{margin-top:10px;font-size:15px}
+.hintbox code{background:var(--soft);padding:3px 8px;border-radius:8px;white-space:pre-wrap}
+.console{background:#000;color:#5cff8f;font:14px/1.6 "JetBrains Mono",monospace;border-radius:14px;padding:14px;min-height:160px;max-height:320px;overflow:auto;white-space:pre-wrap}
+.console .sys{color:#8ea0ff}
+.tpl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tpl span{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--soft);border-radius:10px;padding:6px 10px}.tpl code{font-size:16px;font-weight:600}.tpl small{font-size:13px;color:var(--mute)}
+.learn{border:2px solid var(--orange);border-radius:18px;padding:18px 20px;margin:12px 0 18px;max-width:900px;background:color-mix(in srgb,var(--orange) 7%,var(--card))}
+.learn .lt{display:inline-block;background:var(--orange);color:#1b1f3d;font-weight:700;font-size:13px;border-radius:99px;padding:3px 12px;margin-bottom:8px}
+.learn h3{font-size:24px}.learn h4{margin:14px 0 4px;font-size:18px}.learn p{margin:.4em 0}.learn table{font-size:15px;margin:8px 0}
+.codebox.mini{font-size:13px;padding:10px 0;margin-bottom:10px}
+.lq{margin-top:12px}
+</style>
+
+<style>
+.shapes{display:flex;gap:6px;flex-wrap:wrap}
+.shapes button{background:var(--soft);padding:6px 10px;min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.shapes button.sel{background:var(--orange);color:#1b1f3d}
+.shapes svg{width:34px;height:22px}
+.dq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.dq{grid-template-columns:1fr}}
+.dq.wrong{background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:10px}
+canvas.flow{width:100%;max-width:720px;background:#fff;border-radius:16px;display:block;margin:auto}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:460px}
+.board b,.board button{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font-size:14px;min-height:0;padding:0}
+.board b{background:transparent;color:var(--mute)}
+.board button{background:var(--soft);color:var(--ink);font-weight:700}
+.board button.on{background:var(--ok);color:#fff}
+.board button.no{background:var(--bad);color:#fff}
+.dicebox{display:flex;gap:28px;justify-content:center;align-items:center;padding:24px 0;perspective:800px;min-height:150px}
+.sum{font:44px "Bagel Fat One";text-align:center}
+.choice{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.choice button{min-width:120px;color:#fff}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}.dots i.y{background:var(--ok)}
+</style>
+
+<style>
+.tkwin{width:min(100%,420px);margin:auto;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25);background:#f0f0f0;color:#000;font-family:Arial,sans-serif;border:1px solid #bbb}
+.tkbar{background:#fff;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;border-bottom:1px solid #ddd}
+.tkbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkbar i{width:12px;height:12px;border-radius:50%;background:#ddd;display:inline-block}
+.tkbody{padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:200px}
+.tkbody div{white-space:pre}
+.tkbody button{background:#e1e1e1;border:1px solid #adadad;border-radius:3px;font:14px Arial;padding:4px 14px;min-height:34px;color:#000;font-weight:400}
+.tkbody button:active{background:#cce4f7}
+.runlog{font-size:14px;max-height:260px;overflow:auto}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.badge{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:99px;padding:6px 14px 6px 6px;font-size:14px;font-weight:700}
+.badge i{width:30px;height:30px;border-radius:50%;background:var(--orange);display:grid;place-items:center;font-style:normal;color:#1b1f3d}
+.badge.off{opacity:.35}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:14px 0}
+.stat div{background:var(--soft);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:30px "Bagel Fat One"}
+.stat small{color:var(--mute)}
+</style>
+
+<style>
+.mascot{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.bubble{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:min(300px,70vw);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.15);opacity:0;transform:translateY(8px);transition:.3s}
+.bubble.show{opacity:1;transform:none}
+.dadin{width:64px;height:64px;border-radius:18px;background:#fff;border:3px solid var(--indigo);position:relative;flex:none;box-shadow:0 6px 0 var(--indigo);animation:bob 3s ease-in-out infinite}
+.dadin::before,.dadin::after{content:"";position:absolute;top:18px;width:11px;height:13px;border-radius:50%;background:var(--indigo)}
+.dadin::before{left:14px}.dadin::after{right:14px}
+.dadin b{position:absolute;left:50%;bottom:12px;width:18px;height:8px;border-radius:0 0 12px 12px;background:var(--orange);translate:-50% 0}
+.dadin.sad b{border-radius:12px 12px 0 0;bottom:10px}
+.dadin.wow{animation:jump .5s 2}
+@keyframes bob{50%{translate:0 -5px}}@keyframes jump{50%{translate:0 -22px;rotate:-10deg}}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(10,12,35,.6);display:none;place-items:center;padding:20px}
+.overlay.show{display:grid}
+.modal{background:var(--card);border-radius:24px;padding:24px;max-width:460px;width:100%;text-align:center;animation:pop .3s}
+.meme{background:#fff;color:#111;border-radius:16px;padding:14px;margin:12px 0;font-weight:700;text-align:center;border:3px solid #111}
+.meme .em{font-size:58px;line-height:1.1;margin:6px 0}
+.meme p{margin:4px 0;font-family:Impact,"Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.3px;font-size:18px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+footer{background:var(--indigo);color:#fff;text-align:center;padding:22px;font-size:14px}
+</style>
+<div class="mascot" aria-live="polite"><div class="bubble" id="bubble"></div><div class="dadin" id="dadin"><b></b></div></div>
+<div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
+<canvas id="confetti"></canvas>
+<footer>Christel House México · Programación 12° · Proyecto 3er parcial, semestre A · Ciclo 2026-2027 · Mtro. Daniel Espinosa Basurto</footer>
+
+<script>
+{
+const LOGO = document.querySelector('.brand img').src;
+const KEY = 'chmx_dados_p3_v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wc = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+const fmt = ms => { const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+const now = () => Date.now();
+const hhmm = t => new Date(t).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+/* ---------- estado ---------- */
+const blank = () => ({v:1, name:'', group:'', list:'', started:0, active:0, leaves:[], away:null, paste:0, sessions:0, xp:0, cur:0, done:{}, hints:0, errs:{}, firstTry:0,
+  d:{learned:{}, prog:'', obj:'', ent:'', proc:'', sal:'', vars:{}, pse:[], pseRuns:0, shapes:{}, diaQ:'', pru:{}, py:[], runs:[], runMode:'', bugs:{}, ref:['','','','']}, j:{n:0, ok:0, grid:[], q:{}}});
+let S = blank();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+S.d = Object.assign(blank().d, S.d); S.d.learned = S.d.learned || {}; S.j = Object.assign(blank().j, S.j);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+if (S.away) { S.leaves.push({at:S.away, ms:now() - S.away, why:'cerró o recargó la página'}); S.away = null; }
+if (S.name) S.sessions++;
+save();
+
+/* ---------- misiones ---------- */
+const M = [
+ {k:'reg', t:'Registro', b:'Inscrito'},
+ {k:'juego', t:'Conoce el juego', b:'Reglas claras'},
+ {k:'obj', t:'Nombre y objetivo', b:'Con rumbo'},
+ {k:'ana', t:'Análisis', b:'Analista'},
+ {k:'pse', t:'Algoritmo PSeInt', b:'PSeIntero'},
+ {k:'dia', t:'Diagrama de flujo', b:'Dibujante de flujos'},
+ {k:'pru', t:'Prueba de escritorio', b:'Detective de escritorio'},
+ {k:'py', t:'Código Python', b:'Pythonista'},
+ {k:'run', t:'Ventana de ejecución', b:'¡Funciona!'},
+ {k:'bug', t:'Cazabugs', b:'Cazabugs'},
+ {k:'ref', t:'Reflexión', b:'Pensador'},
+ {k:'fin', t:'Entrega', b:'Proyecto entregado'}];
+const LV = [[0,'Dado novato'],[300,'Lanzador aprendiz'],[800,'Algoritmista'],[1400,'Pythonista en formación'],[2000,'Maestro del dado']];
+
+/* ---------- memes originales ---------- */
+const MEMES_OK = [
+ {e:'😎', a:'Yo después de escribir', b:'una línea sin errores'},
+ {e:'🧠✨', a:'Mi cerebro cuando por fin', b:'entiende el SiNo'},
+ {e:'🎲🎲', a:'Los dados:', b:'"nos lanzamos solos, compa"'},
+ {e:'🏆', a:'Misión cumplida.', b:'Mamá, salí en la terminal'},
+ {e:'🕺', a:'Cuando el código corre', b:'a la primera'}];
+const MEMES_BAD = [
+ {e:'🫠', a:'Nadie: / Absolutamente nadie:', b:'Python: "SyntaxError"'},
+ {e:'😵‍💫', a:'Yo: escribo 30 líneas perfectas', b:'La línea 31:'},
+ {e:'🐛', a:'No es un error,', b:'es un bicho con personalidad'},
+ {e:'🧘', a:'Respira.', b:'Los mejores programadores fallan a diario'},
+ {e:'🔍', a:'Un error encontrado', b:'es un error que ya no te gana'}];
+let memeI = 0;
+const memeHTML = ok => { const L = ok ? MEMES_OK : MEMES_BAD, m = L[(memeI++) % L.length]; return `<div class="meme"><p>${esc(m.a)}</p><div class="em">${m.e}</div><p>${esc(m.b)}</p></div>`; };
+
+/* ---------- mascota ---------- */
+let bT;
+const say = (txt, mood) => { const b = $('#bubble'), d = $('#dadin'); b.textContent = txt; b.classList.add('show'); d.className = 'dadin' + (mood ? ' ' + mood : ''); clearTimeout(bT); bT = setTimeout(() => { b.classList.remove('show'); d.className = 'dadin'; }, 5200); };
+
+/* ---------- modal ---------- */
+const modal = (html, btn = 'Entendido', cb) => { $('#modal').innerHTML = html + `<div class="row" style="justify-content:center"><button class="btn o" id="mok">${esc(btn)}</button></div>`; $('#ov').classList.add('show'); $('#mok').focus(); $('#mok').onclick = () => { $('#ov').classList.remove('show'); cb && cb(); }; };
+
+/* ---------- confeti ---------- */
+const confetti = () => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('#confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#f7922f', '#2a8fd3', '#3f50a5', '#ffc067', '#11865a'];
+  const P = Array.from({length:140}, () => ({x:Math.random() * c.width, y:-20 - Math.random() * c.height * .4, vx:(Math.random() - .5) * 4, vy:2 + Math.random() * 4, r:Math.random() * 6, c:cols[Math.floor(Math.random() * 5)], a:Math.random() * 6}));
+  let f = 0; const tick = () => { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += .1; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-4, -2, 8 + p.r, 5); x.restore(); }); if (++f < 170) requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height); }; tick();
+};
+
+/* ---------- XP / HUD ---------- */
+const level = () => { let r = LV[0]; LV.forEach(l => { if (S.xp >= l[0]) r = l; }); return r; };
+const addXP = n => { const before = level()[1]; S.xp = Math.max(0, S.xp + n); save(); hud(); const after = level()[1]; if (after !== before && n > 0) { say('¡Subiste de nivel! Ahora eres ' + after, 'wow'); confetti(); } };
+const err = k => { S.errs[k] = (S.errs[k] || 0) + 1; save(); if (S.errs[k] % 5 === 0) modal(`<h3>Tranqui, sigue intentando</h3>${memeHTML(false)}<p>Lee con calma el mensaje de error: casi siempre dice exactamente qué falta.</p>`, 'Va, otra vez'); };
+const hud = () => {
+  const l = level(), nx = LV.find(x => x[0] > S.xp), base = l[0], top = nx ? nx[0] : base + 400;
+  $('#lvl').textContent = l[1]; $('#xpt').textContent = S.xp + ' XP'; $('#xpb').style.width = Math.min(100, (S.xp - base) / (top - base) * 100) + '%';
+  $('#tActive').textContent = '⏱ ' + fmt(S.active);
+  const out = S.leaves.reduce((a, b) => a + b.ms, 0);
+  const tl = $('#tLeaves'); tl.textContent = 'Salidas: ' + S.leaves.length + (S.leaves.length ? ' · fuera ' + fmt(out) : ''); tl.classList.toggle('alert', S.leaves.length > 0);
+  const tp = $('#tPaste'); tp.textContent = 'Intentos de pegar: ' + S.paste; tp.classList.toggle('alert', S.paste > 0);
+};
+
+/* ---------- integridad: sin pegar, sin salir ---------- */
+const tracking = () => S.name && !S.done.fin;
+const flagPaste = () => { if (!tracking()) return; S.paste++; save(); hud(); say('Aquí no se pega: escríbelo tú. Quedó registrado.', 'sad'); };
+['paste', 'drop', 'copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'paste' || ev === 'drop') flagPaste(); }, true));
+document.addEventListener('contextmenu', e => e.preventDefault(), true);
+document.addEventListener('dragstart', e => e.preventDefault(), true);
+document.addEventListener('beforeinput', e => {
+  const t = e.inputType || '';
+  if (/^insertFrom(Paste|Drop|Yank|PasteAsQuotation)/.test(t) || t === 'insertReplacementText' || ((t === 'insertText' || t === 'insertCompositionText') && e.data && e.data.length > 2)) { e.preventDefault(); flagPaste(); }
+}, true);
+const goAway = () => { if (!tracking() || S.away) return; S.away = now(); save(); };
+const comeBack = () => { if (!S.away) return; const ms = now() - S.away; S.leaves.push({at:S.away, ms}); S.away = null; save(); hud();
+  modal(`<h3>Saliste de la plataforma</h3><p>Estuviste fuera <b>${fmt(ms)}</b>. Llevas <b>${S.leaves.length}</b> salida(s) y todas aparecen en tu informe final.</p>${memeHTML(false)}<p>Quédate aquí: todo lo que necesitas está en esta página.</p>`, 'Regresar a mi misión'); };
+document.addEventListener('visibilitychange', () => document.hidden ? goAway() : comeBack());
+addEventListener('blur', goAway); addEventListener('focus', comeBack);
+addEventListener('pagehide', () => { if (tracking() && !S.away) { S.away = now(); save(); } });
+setInterval(() => { if (tracking() && !document.hidden && !S.away) { S.active += 1000; if (S.active % 10000 === 0) save(); hud(); } }, 1000);
+
+/* ---------- guardia de campos ---------- */
+const guard = el => { el.setAttribute('autocomplete', 'off'); el.setAttribute('autocorrect', 'off'); el.setAttribute('autocapitalize', 'off'); el.setAttribute('spellcheck', 'false'); };
+
+/* ---------- dados 3D ---------- */
+const PIPS = {1:[5], 2:[3,7], 3:[3,5,7], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,7,9]};
+const ROT = {1:[0,0], 2:[0,-90], 3:[-90,0], 4:[90,0], 5:[0,90], 6:[0,180]};
+const buildDie = el => { el.innerHTML = [1,2,3,4,5,6].map(v => `<div class="face f${v}">${Array.from({length:9}, (_, i) => PIPS[v].includes(i + 1) ? '<i></i>' : '<span></span>').join('')}</div>`).join(''); el.dataset.sp = 0; };
+const showDie = (el, v) => { const sp = (+el.dataset.sp || 0) + 2; el.dataset.sp = sp; const [rx, ry] = ROT[v]; el.style.transform = `rotateX(${rx + sp * 360}deg) rotateY(${ry + sp * 360}deg)`; };
+const r6 = () => 1 + Math.floor(Math.random() * 6);
+const verdict = s => s === 7 || s === 11 ? 'Gana' : (s === 2 || s === 3 || s === 12 ? 'Pierde' : 'Punto');
+['#h1d', '#h2d'].forEach(s => { buildDie($(s)); showDie($(s), r6()); });
+setInterval(() => { if (!document.hidden) ['#h1d', '#h2d'].forEach(s => showDie($(s), r6())); }, 5200);
+
+/* ---------- navegación ---------- */
+const unlocked = i => i === 0 || !!S.done[M[i - 1].k];
+const nav = () => { $('#nav').innerHTML = M.map((m, i) => `<button data-i="${i}" class="${i === S.cur ? 'cur' : (S.done[m.k] ? 'ok' : '')}" ${unlocked(i) ? '' : 'disabled'}>${i ? i + '. ' : ''}${esc(m.t)}</button>`).join(''); };
+$('#stage').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; go(+b.dataset.i); });
+const go = i => { if (!S.name && i > 0) i = 0; S.cur = i; save(); nav(); render(); const nb = $('#nav .cur'); nb && nb.scrollIntoView({inline:'center', block:'nearest'}); scrollTo({top:$('#nav').offsetTop - 70, behavior:'smooth'}); };
+const complete = (k, xp, msg) => {
+  const first = !S.done[k]; S.done[k] = now(); save();
+  if (first) { addXP(xp); confetti(); }
+  const i = M.findIndex(m => m.k === k), next = M[i + 1];
+  modal(`<h3>¡Misión completada!</h3><p>Insignia: <b>${esc(M[i].b)}</b>${first ? ' · +' + xp + ' XP' : ''}</p>${memeHTML(true)}<p>${esc(msg || '')}</p>`, next ? 'Siguiente: ' + next.t : 'Ver mi informe', () => go(Math.min(i + 1, M.length - 1)));
+};
+const head = (i, lead) => `<div class="mtitle"><div class="num">${i}</div><h2>${esc(M[i].t)}</h2></div><p class="lead">${lead}</p>`;
+const fb = (el, kind, html) => { el.className = 'fb show ' + kind; el.innerHTML = html; if (kind === 'bad') { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
+
+/* ================= MISIÓN 0: registro ================= */
+const R = {};
+R.reg = () => {
+  if (S.name) return `<div class="card hi">${head(0, 'Ya estás registrado. Tus datos quedan fijos para tu informe.')}<p><b>${esc(S.name)}</b> · Grupo ${esc(S.group)} · Lista ${esc(S.list)}</p><div class="row"><button class="btn o" id="gocur">Continuar mi práctica</button></div></div>${badgeCard()}`;
+  return `<div class="grid2"><div class="card hi">${head(0, 'Antes de empezar, dinos quién eres. Esto aparece en tu informe y ya no se puede cambiar.')}
+   <label for="fn">Nombre completo</label><input id="fn" maxlength="70">
+   <div class="grid2" style="gap:12px"><div><label for="fg">Grupo</label><select id="fg"><option value="">Elige…</option><option>12° A</option><option>12° B</option></select></div>
+   <div><label for="fl">Número de lista</label><input id="fl" inputmode="numeric" maxlength="2"></div></div>
+   <div class="row"><button class="btn o" id="start">¡Empezar!</button></div><div class="fb" id="f0"></div></div>
+   <div class="card"><h3>Reglas de la plataforma</h3>
+   <div class="tip"><b>Todo se escribe a mano.</b> Pegar, arrastrar o copiar está bloqueado. Cada intento de pegar queda registrado.</div>
+   <div class="tip"><b>No salgas de esta pestaña.</b> Si cambias de pestaña o de ventana, la plataforma cuenta cuántas veces y cuánto tiempo, y lo pone en tu informe.</div>
+   <div class="tip"><b>Equivocarte no resta.</b> Los errores son parte del aprendizaje. Las pistas sí cuestan 5 XP.</div>
+   <div class="tip"><b>Tu avance se guarda solo</b> en esta Chromebook. Si recargas, sigues donde ibas.</div>
+   <div class="tip"><b>Al final</b> descargas un PDF con todo tu proyecto: ese es tu entregable.</div></div></div>`;
+};
+R.reg.bind = () => {
+  if (S.name) { $('#gocur').onclick = () => { const i = M.findIndex(m => !S.done[m.k]); go(i < 0 ? M.length - 1 : i); }; return; }
+  ['#fn', '#fl'].forEach(s => guard($(s)));
+  $('#start').onclick = () => {
+    const n = $('#fn').value.trim().replace(/\s+/g, ' '), g = $('#fg').value, l = $('#fl').value.trim();
+    if (wc(n) < 2) return fb($('#f0'), 'bad', 'Escribe tu nombre completo: al menos nombre y apellido.');
+    if (!g) return fb($('#f0'), 'bad', 'Elige tu grupo.');
+    if (!/^\d{1,2}$/.test(l)) return fb($('#f0'), 'bad', 'El número de lista es un número del 1 al 99.');
+    S.name = n; S.group = g; S.list = l; S.started = now(); S.sessions = 1; save();
+    say('¡Hola, ' + n.split(' ')[0] + '! Soy Dadín. Vamos paso a paso.', 'wow');
+    complete('reg', 50, 'Primero vas a entender bien el juego antes de programarlo.');
+  };
+};
+const badgeCard = () => `<div class="card"><h3>Tus insignias</h3><div class="badges">${M.map(m => `<span class="badge ${S.done[m.k] ? '' : 'off'}"><i>★</i>${esc(m.b)}</span>`).join('')}</div></div>`;
+
+/* ================= MISIÓN 1: el juego ================= */
+R.juego = () => `<div class="card hi">${head(1, 'Un programador primero entiende el problema. Si no sabes cuándo se gana, no puedes enseñárselo a la computadora.')}
+  <div class="rules"><div class="rule r1"><big>7 u 11</big>¡Ganas!</div><div class="rule r2"><big>2, 3 o 12</big>Pierdes</div><div class="rule r3"><big>4, 5, 6, 8, 9, 10</big>Punto: vuelves a tirar</div></div>
+  <p>Lanzas <b>dos dados</b> y <b>sumas</b> sus caras. La suma decide. Estas son las reglas del primer tiro del juego Craps.</p></div>
+ <div class="grid2"><div class="card"><h3>Reto A: tú eres el árbitro</h3><p class="lead">Tira los dados y decide qué pasa. Necesitas <b>8 aciertos</b>.</p>
+  <div class="dicebox"><div class="die" id="j1" style="--s:78px"></div><div class="die o" id="j2" style="--s:78px"></div></div>
+  <div class="sum" id="jsum">¿?</div>
+  <div class="row" style="justify-content:center"><button class="btn o" id="jroll">Tirar dados</button></div>
+  <div class="choice" style="margin-top:12px"><button class="btn" style="background:#11865a" data-v="Gana" disabled>Gana</button><button class="btn" style="background:#c8324a" data-v="Pierde" disabled>Pierde</button><button class="btn" style="background:#b26b00" data-v="Punto" disabled>Punto</button></div>
+  <div class="dots" id="jdots"></div><div class="fb" id="fj"></div></div>
+ <div class="card"><h3>Reto B: ¿cuántas formas hay de sacar 7?</h3><p class="lead">Fila = dado 1, columna = dado 2. Toca <b>todas</b> las casillas cuya suma sea 7.</p>
+  <div class="board" id="board"></div><div class="fb" id="fb2"></div>
+  <div id="qs" style="display:none"><label for="q1">Entonces, ¿de cuántas formas distintas se puede GANAR (7 u 11)? Pista: el 11 sale con (5,6) y (6,5).</label><input id="q1" inputmode="numeric" maxlength="2">
+  <div class="grid2" style="gap:12px"><div><label for="q2">Suma mínima posible</label><input id="q2" inputmode="numeric" maxlength="2"></div><div><label for="q3">Suma máxima posible</label><input id="q3" inputmode="numeric" maxlength="2"></div></div>
+  <div class="row"><button class="btn o" id="qok">Comprobar</button></div><div class="fb" id="fq"></div></div></div></div>`;
+R.juego.bind = () => {
+  buildDie($('#j1')); buildDie($('#j2')); showDie($('#j1'), 1); showDie($('#j2'), 1);
+  let cur = null; const seen = new Set();
+  const dots = () => { $('#jdots').innerHTML = Array.from({length:8}, (_, i) => `<i class="${i < S.j.ok ? 'y' : ''}"></i>`).join(''); };
+  dots();
+  const btns = [...document.querySelectorAll('.choice button')];
+  $('#jroll').onclick = () => {
+    let a = r6(), b = r6();
+    if (S.j.ok === 5 && !seen.has('Pierde')) { a = [1, 1, 6][Math.floor(Math.random() * 3)]; b = a === 1 ? [1, 2][Math.floor(Math.random() * 2)] : 6; }
+    if (S.j.ok === 6 && !seen.has('Gana')) { a = 3; b = 4; }
+    cur = a + b; showDie($('#j1'), a); showDie($('#j2'), b); $('#jsum').textContent = '…'; $('#jroll').disabled = true;
+    setTimeout(() => { $('#jsum').textContent = a + ' + ' + b + ' = ' + cur; btns.forEach(x => x.disabled = false); }, 1100);
+  };
+  btns.forEach(x => x.onclick = () => {
+    const v = verdict(cur), pick = x.dataset.v; btns.forEach(y => y.disabled = true); $('#jroll').disabled = false;
+    if (pick === v) { S.j.ok++; seen.add(v); addXP(5); fb($('#fj'), 'ok', `¡Correcto! ${cur} → <b>${v}</b>.`); }
+    else { err('juego'); const why = v === 'Gana' ? 'el 7 y el 11 ganan' : v === 'Pierde' ? 'el 2, el 3 y el 12 pierden' : `el ${cur} no está ni en 7/11 ni en 2/3/12, así que es punto`; fb($('#fj'), 'bad', `No: ${cur} es <b>${v}</b>, porque ${why}.`); say('Revisa las tarjetas de colores de arriba.', 'sad'); }
+    save(); dots(); check();
+  });
+  const B = $('#board'); let h = '<b></b>' + [1,2,3,4,5,6].map(c => `<b>${c}</b>`).join('');
+  for (let r = 1; r <= 6; r++) { h += `<b>${r}</b>`; for (let c = 1; c <= 6; c++) h += `<button data-r="${r}" data-c="${c}" class="${S.j.grid.includes(r + '-' + c) ? 'on' : ''}" aria-label="${r} y ${c}">${S.j.grid.includes(r + '-' + c) ? r + c : ''}</button>`; }
+  B.innerHTML = h;
+  B.onclick = e => { const t = e.target.closest('button'); if (!t || t.classList.contains('on')) return; const r = +t.dataset.r, c = +t.dataset.c;
+    if (r + c === 7) { t.classList.add('on'); t.textContent = 7; S.j.grid.push(r + '-' + c); save(); if (S.j.grid.length === 6) { fb($('#fb2'), 'ok', '¡Las 6! Fíjate: forman una diagonal. El 7 es la suma más frecuente.'); $('#qs').style.display = 'block'; addXP(15); } }
+    else { t.classList.add('no'); t.textContent = r + c; err('juego'); fb($('#fb2'), 'bad', `${r} + ${c} = ${r + c}, no 7.`); setTimeout(() => { t.classList.remove('no'); t.textContent = ''; }, 900); }
+    check(); };
+  if (S.j.grid.length === 6) $('#qs').style.display = 'block';
+  ['#q1', '#q2', '#q3'].forEach(s => guard($(s)));
+  $('#qok').onclick = () => {
+    const a = +$('#q1').value, b = +$('#q2').value, c = +$('#q3').value, m = [];
+    if (a !== 8) m.push('Formas de ganar: 6 maneras de hacer 7 más 2 de hacer 11 = <b>8</b>.');
+    if (b !== 2) m.push('La suma mínima es 1 + 1 = <b>2</b>.');
+    if (c !== 12) m.push('La suma máxima es 6 + 6 = <b>12</b>.');
+    if (m.length) { err('juego'); fb($('#fq'), 'bad', m.join('<br>')); } else { S.j.q = {ok:1}; save(); fb($('#fq'), 'ok', 'Perfecto. Ya sabes que la suma siempre está entre 2 y 12: eso lo usarás en tu análisis.'); check(); }
+  };
+  const check = () => { if (S.j.ok >= 8 && S.j.grid.length === 6 && S.j.q.ok && !S.done.juego) complete('juego', 100, 'Ya dominas las reglas. Ahora a escribir qué quieres lograr.'); };
+};
+
+/* ================= textos con detectores ================= */
+const live = (id, list) => { const el = $('#' + id), ul = $('#c-' + id); const up = () => { const v = el.value; ul.innerHTML = list.map(([t, f]) => `<li class="${f(v) ? 'y' : ''}">${esc(t)}</li>`).join(''); $('#w-' + id).textContent = wc(v) + ' palabras'; return list.every(([, f]) => f(v)); }; el.addEventListener('input', up); up(); return up; };
+const area = (id, lab, val, rows = 4) => `<label for="${id}">${lab}</label><textarea id="${id}" rows="${rows}">${esc(val)}</textarea><div class="wc" id="w-${id}"></div><ul class="check" id="c-${id}"></ul>`;
+
+/* ================= MISIÓN 2: nombre y objetivo ================= */
+const OBJ = [['Menciona Python', v => /python/i.test(v)], ['Menciona Tkinter (la librería gráfica)', v => /tkinter/i.test(v)], ['Habla de dos dados', v => /(dos|2) dados/i.test(v)], ['Dice que se calcula la suma', v => /sum/i.test(v)], ['Dice cuándo se gana', v => /gan/i.test(v)], ['Dice cuándo se pierde', v => /pierd|perd/i.test(v)], ['Tiene al menos 30 palabras', v => wc(v) >= 30]];
+R.obj = () => `<div class="card hi">${head(2, 'El objetivo responde tres preguntas: ¿qué vas a hacer?, ¿con qué? y ¿para qué? Escríbelo con tus palabras.')}
+ <div class="tip"><b>Cómo se arma un objetivo:</b> empieza con un verbo en infinitivo (desarrollar, crear, programar…), di qué hace el programa y con qué herramientas. Ejemplo de estructura: "Desarrollar <i>[qué]</i> en <i>[lenguaje]</i> usando <i>[librería]</i> que <i>[qué hace]</i> para <i>[resultado]</i>".</div>
+ <label for="prog">Nombre del programa</label><input id="prog" maxlength="60" value="${esc(S.d.prog)}">
+ ${area('obj', 'Objetivo', S.d.obj, 5)}
+ <div class="row"><button class="btn o" id="okobj">Guardar objetivo</button></div><div class="fb" id="fo"></div></div>`;
+R.obj.bind = () => { guard($('#prog')); guard($('#obj'));
+  $('#prog').oninput = e => { S.d.prog = e.target.value; save(); };
+  const up = live('obj', OBJ); $('#obj').addEventListener('input', e => { S.d.obj = e.target.value; save(); });
+  $('#okobj').onclick = () => {
+    if (S.d.prog.trim().length < 4) return fb($('#fo'), 'bad', 'Ponle un nombre a tu programa (por ejemplo, algo que tenga que ver con dados).');
+    if (!up()) { err('obj'); return fb($('#fo'), 'bad', 'A tu objetivo todavía le falta lo que está en gris en la lista. Un objetivo completo deja claro qué, con qué y cómo se decide quién gana.'); }
+    complete('obj', 100, 'Tienes el rumbo claro. Ahora vamos a desarmar el problema en partes.'); };
+};
+
+/* ================= MISIÓN 3: análisis ================= */
+const VARS = [['dado1', 'Entero', 1, 6], ['dado2', 'Entero', 1, 6], ['suma', 'Entero', 2, 12], ['resultado', 'Cadena', '', '']];
+R.ana = () => `<div class="card hi">${head(3, 'Analizar es separar el problema en entradas (lo que recibe el programa), proceso (lo que calcula) y salidas (lo que muestra). Después decides qué variables necesitas y de qué tipo son.')}
+ <div class="grid2"><div>${area('ent', 'Entradas: ¿qué hace el usuario para que el programa funcione?', S.d.ent, 3)}</div>
+ <div>${area('sal', 'Salidas: ¿qué ve el usuario en la ventana?', S.d.sal, 3)}</div></div>
+ ${area('proc', 'Proceso: escribe los pasos en orden, uno por renglón (presiona Enter entre pasos)', S.d.proc, 5)}
+ <h3 style="margin-top:18px">Tabla de variables</h3>
+ <div class="tip"><b>Tipos de dato:</b> Entero (números sin decimales), Real (con decimales), Cadena (texto), Lógico (Verdadero o Falso).</div>
+ <div class="scroll"><table><thead><tr><th>Variable</th><th>Tipo</th><th>Valor mínimo</th><th>Valor máximo</th></tr></thead><tbody>
+ ${VARS.map(([n]) => { const v = S.d.vars[n] || {}; return `<tr><td><code>${n}</code></td><td><select data-v="${n}" data-f="t"><option value="">…</option>${['Entero', 'Real', 'Cadena', 'Lógico'].map(o => `<option ${v.t === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
+  ${n === 'resultado' ? '<td colspan="2"><small>Es texto: no tiene mínimo ni máximo</small></td>' : `<td><input data-v="${n}" data-f="a" inputmode="numeric" maxlength="2" value="${esc(v.a ?? '')}"></td><td><input data-v="${n}" data-f="b" inputmode="numeric" maxlength="2" value="${esc(v.b ?? '')}"></td>`}</tr>`; }).join('')}
+ </tbody></table></div>
+ <div class="row"><button class="btn o" id="okana">Revisar mi análisis</button></div><div class="fb" id="fa"></div></div>`;
+R.ana.bind = () => {
+  document.querySelectorAll('#stage input,#stage textarea').forEach(guard);
+  const u1 = live('ent', [['Menciona el botón o el clic', v => /bot[oó]n|clic|click/i.test(v)], ['Al menos 10 palabras', v => wc(v) >= 10]]);
+  const u2 = live('sal', [['Menciona los valores de los dados', v => /dado/i.test(v)], ['Menciona la suma', v => /sum/i.test(v)], ['Menciona el mensaje de resultado', v => /mensaje|resultado|gan|pierd|perd/i.test(v)], ['Al menos 10 palabras', v => wc(v) >= 10]]);
+  const u3 = live('proc', [['Al menos 3 pasos (renglones)', v => v.split('\n').filter(x => wc(x) >= 2).length >= 3], ['Generar números aleatorios', v => /aleatori|random|azar/i.test(v)], ['Sumar los dados', v => /sum/i.test(v)], ['Comparar la suma con las reglas', v => /compar|condici|regla|eval|\bsi\b/i.test(v)]]);
+  ['ent', 'sal', 'proc'].forEach(k => $('#' + k).addEventListener('input', e => { S.d[k] = e.target.value; save(); }));
+  document.querySelectorAll('[data-v]').forEach(el => el.addEventListener('input', () => { const v = S.d.vars[el.dataset.v] = S.d.vars[el.dataset.v] || {}; v[el.dataset.f] = el.value; save(); }));
+  $('#okana').onclick = () => {
+    const m = [];
+    if (!u1()) m.push('Entradas: aún le falta algo de la lista.'); if (!u2()) m.push('Salidas: aún le falta algo de la lista.'); if (!u3()) m.push('Proceso: aún le falta algo de la lista.');
+    VARS.forEach(([n, t, a, b]) => { const v = S.d.vars[n] || {};
+      if (v.t !== t) m.push(`<code>${n}</code>: ${t === 'Cadena' ? 'guarda un mensaje como "¡Ganaste!", o sea texto: es <b>Cadena</b>.' : v.t === 'Real' ? 'un dado nunca cae en 3.5; no hay decimales, así que es <b>Entero</b>.' : 'es un número sin decimales: <b>Entero</b>.'}`);
+      else if (t === 'Entero' && (+v.a !== a || +v.b !== b)) m.push(`<code>${n}</code>: ${n === 'suma' ? 'la suma más chica es 1+1 y la más grande 6+6.' : 'un dado tiene caras del 1 al 6.'}`); });
+    if (m.length) { err('ana'); return fb($('#fa'), 'bad', m.join('<br>')); }
+    complete('ana', 120, 'Con este análisis ya sabes exactamente qué tiene que hacer el algoritmo.'); };
+};
+
+/* ================= motor de líneas guiadas ================= */
+const compact = (s, low) => { let o = '', q = null; s = s.replace(/←/g, '<-');
+  for (const ch of s) { if (q) { o += ch; if (ch === q) q = null; continue; } if (ch === '"' || ch === "'") { q = ch; o += ch; continue; } o += low ? ch.toLowerCase() : ch; }
+  o = o.replace(/\s+/g, ' ').trim(); let r = '', q2 = null;
+  for (let i = 0; i < o.length; i++) { const ch = o[i]; if (q2) { r += ch; if (ch === q2) q2 = null; continue; } if (ch === '"' || ch === "'") { q2 = ch; r += ch; continue; }
+    if (ch === ' ' && (/[()\[\],=:+\-*<>{}.]/.test(o[i - 1] || '') || /[()\[\],=:+\-*<>{}.]/.test(o[i + 1] || ''))) continue; r += ch; }
+  return r; };
+const condCheck = (cond, nums, py) => {
+  const c = cond.replace(/[()]/g, '').trim();
+  if (py && /\|\||&&/.test(c)) return 'En Python no se usa || ni &&: se escribe la palabra <code>or</code>.';
+  if (py && / (o|O) /.test(c) && !/ or /.test(c)) return 'En Python la "o" se escribe en inglés: <code>or</code>.';
+  if (py && / and /.test(c)) return 'Con <code>and</code> se tendrían que cumplir las dos cosas a la vez, y la suma no puede ser dos números al mismo tiempo. Usa <code>or</code>.';
+  if (!py && / (y|and) /i.test(c)) return 'Con <b>Y</b> se tendrían que cumplir las dos a la vez (imposible). Usa <b>O</b>.';
+  if (/(^|\s)0\s+suma|\d\s+0(\s|$)/.test(c)) return py ? 'Escribiste el <b>número cero (0)</b>. Entre las dos preguntas va la palabra <code>or</code>.' : 'Escribiste el <b>número cero (0)</b>, pero entre las dos preguntas va la <b>letra O</b> (de "esto O aquello"). En el teclado está en la fila de arriba, entre la I y la P.';
+  const parts = c.split(py ? ' or ' : / o /i);
+  for (const p of parts) {
+    if (/^\d+$/.test(p)) return py ? `Escribiste <code>or ${p}</code> sin comparar. ¡Cuidado! En Python <code>or ${p}</code> siempre es verdadero, así que el programa diría que ganas SIEMPRE. Cada parte necesita su comparación completa: <code>suma == ${p}</code>.` : `Cada comparación va completa: <b>suma = ${p}</b>. La computadora no entiende un número suelto.`;
+    if (/^suma ?\d+$/.test(p)) return `En <code>${esc(p)}</code> falta el signo para comparar entre <b>suma</b> y el número: <code>suma ${py ? '==' : '='} ${p.match(/\d+/)[0]}</code>.`;
+    if (/^suma(==?)?$/.test(p)) return 'Falta el número contra el que comparas la suma.';
+    if (/^\d+ ?==?suma$/.test(p)) return 'Escribe primero la variable y después el número: <code>suma ' + (py ? '==' : '=') + ' 7</code>.';
+    if (py && /^suma=\d+$/.test(p)) return 'Un solo <code>=</code> GUARDA un valor; para COMPARAR se usan dos: <code>==</code>.';
+    if (!(py ? /^suma==\d+$/ : /^suma==?\d+$/).test(p)) return `La parte <code>${esc(p)}</code> no es una pregunta completa. Cada pregunta se escribe así: <code>suma ${py ? '==' : '='} número</code>, por ejemplo <code>suma ${py ? '==' : '='} 7</code>.`;
+  }
+  const got = parts.map(p => +p.match(/\d+/)[0]);
+  const miss = nums.filter(n => !got.includes(n)), extra = got.filter(n => !nums.includes(n));
+  if (extra.length) return `El ${extra[0]} no va en esta condición. Revisa las reglas: aquí van ${nums.join(', ')}.`;
+  if (miss.length) return `Te falta comparar con ${miss.join(' y ')}.`;
+  if (new Set(got).size !== got.length) return 'Repetiste un número.';
+  return null;
+};
+const Qs = `(?:"[^"]*"|'[^']*')`;
+const RX = s => new RegExp('^' + s.replace(/Q/g, Qs) + '$');
+const quoted = raw => (raw.match(/"([^"]*)"|'([^']*)'/) || [])[1] ?? (raw.match(/'([^']*)'/) || [])[1] ?? '';
+
+/* --- PSeInt --- */
+const asg = v => ({ok:l => RX(`${v}<-(aleatorio\\(1,6\\)|azar\\(6\\)\\+1)`).test(l), errs:[[RX(`${v}=.*`), 'En PSeInt la asignación se escribe con <code>&lt;-</code> (menor que y guion). La flecha significa "guarda en".'], [RX(`${v}<-azar\\(6\\)`), '<code>azar(6)</code> da números del 0 al 5. Un dado no tiene cara 0: súmale 1, o usa <code>Aleatorio(1, 6)</code>.'], [RX(`${v}<-aleatorio\\(\\d+,\\d+\\)`), 'Un dado tiene caras del 1 al 6: <code>Aleatorio(1, 6)</code>.'], [/random/, 'Eso es Python. Aquí estamos en PSeInt: <code>Aleatorio(1, 6)</code>.']]});
+const esc1 = v => ({ok:l => RX(`escribir "[^"]*",${v}`).test(l), errs:[[RX(`escribir ".*${v}.*"`), 'Pusiste la variable DENTRO de las comillas: se imprimiría la palabra y no su valor. La variable va fuera, después de una coma.'], [RX(`escribir "[^"]*" ?${v}`), 'Falta la coma entre el texto y la variable.']]});
+const escS = {ok:l => RX('escribir ".+"(,.+)?').test(l), errs:[[/^escribir [^"]/, 'El texto va entre comillas dobles: <code>Escribir "Hola"</code>.'], [/^(imprimir|print|mostrar)/, 'En PSeInt la instrucción para mostrar es <code>Escribir</code>.']]};
+const siS = nums => ({cond:nums, ok:() => false});
+const tpl = P => `<div class="tpl">${P.map(([a, b]) => `<span>${/^(O|or)$/.test(a) ? `<b class="ko" style="font-size:20px;line-height:1">${a}</b>` : `<code>${esc(a)}</code>`}<small>${esc(b)}</small></span>`).join('')}</div>`;
+const PSE = [
+ {code:'Algoritmo SimuladorDados', say:'Todo algoritmo empieza con la palabra <b>Algoritmo</b> y un nombre <b>sin espacios</b>.', why:'PSeInt necesita saber dónde empieza tu programa. El nombre identifica tu algoritmo, como el título de un libro.', ok:l => /^(algoritmo|proceso) [a-záéíóúñ_][\wáéíóúñ]*$/.test(l), errs:[[/^(algoritmo|proceso) .+ .+/, 'El nombre no puede tener espacios. Únelo: <code>SimuladorDados</code> o <code>Simulador_Dados</code>.'], [/^(algoritmo|proceso)$/, 'Te faltó el nombre después de Algoritmo.']]},
+ {code:'Definir dado1, dado2, suma Como Entero', say:'Declara las variables <code>dado1</code>, <code>dado2</code> y <code>suma</code> como <b>Entero</b> (separadas por comas).', why:'Declarar es reservar "cajitas" en la memoria. Les dices el nombre y qué tipo de dato van a guardar: aquí, números sin decimales.', ok:l => { const m = l.match(/^definir (.+) como entero$/); return !!m && m[1].split(',').sort().join() === 'dado1,dado2,suma'; }, errs:[[/^definir .+ como real$/, 'Real es para decimales. Los dados y su suma nunca tienen decimales: <b>Entero</b>.'], [/^definir .+ como (caracter|cadena|texto)$/, 'Caracter/Cadena es para texto. Aquí guardas números: <b>Entero</b>.'], [/^definir [^ ]+$|^definir (?!.* como )/, 'Falta decir el tipo: <code>... Como Entero</code>.'], [/^definir .+ como entero$/, 'Revisa los nombres: deben ser exactamente dado1, dado2 y suma, separados por comas.']]},
+ {code:'Escribir "=== SIMULADOR DE DADOS ==="', say:'Muestra un título en pantalla con <b>Escribir</b> y un texto entre comillas (el que tú quieras).', why:'Escribir es la SALIDA: lo que el usuario ve. El texto entre comillas aparece tal cual.', ...escS},
+ {code:'dado1 <- Aleatorio(1, 6)', say:'Guarda en <code>dado1</code> un número aleatorio del 1 al 6 usando <code>Aleatorio(1, 6)</code> y la flecha <code>&lt;-</code>.', why:'Aquí "lanzamos" el primer dado. Aleatorio(1, 6) elige un número al azar entre 1 y 6, ambos incluidos.', ...asg('dado1')},
+ {code:'dado2 <- Aleatorio(1, 6)', say:'Ahora lanza el segundo dado: lo mismo, pero en <code>dado2</code>.', why:'Cada dado es independiente: por eso cada uno tiene su propio número aleatorio.', ...asg('dado2')},
+ {code:'suma <- dado1 + dado2', say:'Guarda en <code>suma</code> el resultado de sumar los dos dados.', why:'Este es el PROCESO: un cálculo con las entradas. La computadora toma lo que hay en dado1 y dado2, lo suma y lo guarda.', ok:l => /^suma<-(dado1\+dado2|dado2\+dado1)$/.test(l), errs:[[/^suma=/, 'La asignación en PSeInt es con <code>&lt;-</code>, no con =.'], [/^dado1\+dado2<-suma/, '¡Al revés! La variable que recibe el valor va a la IZQUIERDA de la flecha.']]},
+ {code:'Escribir "Dado 1: ", dado1', say:'Muestra el valor del primer dado: un texto entre comillas, una coma y la variable <code>dado1</code>.', why:'Lo que va entre comillas se imprime literal; lo que va fuera es una variable y se imprime su VALOR.', ...esc1('dado1')},
+ {code:'Escribir "Dado 2: ", dado2', say:'Igual, para <code>dado2</code>.', why:'Mostrar cada dado permite al usuario comprobar que la suma está bien.', ...esc1('dado2')},
+ {code:'Escribir "Suma: ", suma', say:'Ahora muestra la <code>suma</code>.', why:'La suma es la que decide el resultado, así que el usuario debe verla.', ...esc1('suma')},
+ {code:'Si suma = 7 O suma = 11 Entonces', say:'Escribe la primera decisión: ¿la suma es 7 o 11? La línea se arma con estas 5 piezas, en este orden y separadas por espacios:' + tpl([['Si','palabra'],['suma = 7','pregunta 1'],['O','letra O'],['suma = 11','pregunta 2'],['Entonces','palabra']]), why:'Una decisión hace que el programa elija un camino. O significa "basta con que una se cumpla".', cond:[7, 11]},
+ {code:'Escribir "¡Ganaste!"', say:'Si se cumple, ¿qué se muestra? Escribe un mensaje de victoria.', why:'Esta línea solo se ejecuta cuando la condición es Verdadera.', ...escS},
+ {code:'SiNo', say:'Si NO se cumplió la primera condición… escribe <code>SiNo</code> (todo junto).', why:'SiNo abre el camino de cuando la condición es Falsa.', ok:l => l === 'sino', errs:[[/^si no$/, 'Va todo junto: <code>SiNo</code>.'], [/^(else|sino entonces)/, 'Solo <code>SiNo</code>, sin nada más.']]},
+ {code:'Si suma = 2 O suma = 3 O suma = 12 Entonces', say:'Segunda decisión, adentro del SiNo: ¿la suma es 2, 3 o 12? Ahora son tres preguntas unidas con O:' + tpl([['Si','palabra'],['suma = 2','pregunta 1'],['O','letra O'],['suma = 3','pregunta 2'],['O','letra O'],['suma = 12','pregunta 3'],['Entonces','palabra']]), why:'Esto es una decisión ANIDADA: solo se pregunta si la primera fue falsa.', cond:[2, 3, 12]},
+ {code:'Escribir "Perdiste"', say:'Mensaje para cuando pierde.', why:'Se ejecuta solo si la suma fue 2, 3 o 12.', ...escS},
+ {code:'SiNo', say:'Y si tampoco fue 2, 3 o 12…', why:'Este último camino atrapa todos los demás casos: 4, 5, 6, 8, 9 y 10.', ok:l => l === 'sino', errs:[[/^si no$/, 'Va todo junto: <code>SiNo</code>.']]},
+ {code:'Escribir "Punto: vuelve a tirar"', say:'Mensaje para el punto (puedes incluir la suma con una coma si quieres).', why:'Si no ganó ni perdió, es punto.', ...escS},
+ {code:'FinSi', say:'Cierra la decisión de adentro con <code>FinSi</code>.', why:'Cada Si necesita su FinSi, como cada paréntesis que abres necesita cerrarse.', ok:l => l === 'finsi', errs:[[/^fin si$/, 'Va todo junto: <code>FinSi</code>.']]},
+ {code:'FinSi', say:'Cierra la decisión de afuera con otro <code>FinSi</code>.', why:'Abriste dos Si, así que cierras dos FinSi. El de adentro se cierra primero.', ok:l => l === 'finsi', errs:[[/^fin si$/, 'Va todo junto: <code>FinSi</code>.']]},
+ {code:'FinAlgoritmo', say:'Termina tu algoritmo con <code>FinAlgoritmo</code>.', why:'Marca el final del programa. Si empezaste con Proceso, cierra con FinProceso.', ok:l => /^fin(algoritmo|proceso)$/.test(l), errs:[[/^fin (algoritmo|proceso)$/, 'Va todo junto: <code>FinAlgoritmo</code>.']]}];
+PSE.forEach(s => { if (s.cond) { s.ok = l => { const m = l.match(/^si (.+) entonces$/); return !!m && !condCheck(m[1], s.cond, false); };
+  s.errs = [[/^si .+(?<! entonces)$/, 'Falta la palabra <b>Entonces</b> al final.'], [/^(if|sí) /, 'En PSeInt se escribe <code>Si ... Entonces</code>.']]; s.condErr = l => { const m = l.match(/^si (.+) entonces$/); return m ? condCheck(m[1], s.cond, false) : null; }; } });
+const pseIndent = i => { let d = 1; for (let j = 0; j < i; j++) { const c = PSE[j].code; if (/^Si /.test(c)) d++; if (/^FinSi/.test(c)) d--; } const c = PSE[i].code; if (/^(Algoritmo|FinAlgoritmo)/.test(c)) return 0; if (/^(SiNo|FinSi)/.test(c)) return d - 1; return d; };
+
+/* --- Python --- */
+const PYC = (raw, st) => {
+  const lead = raw.match(/^ */)[0].length;
+  if (/\t/.test(raw)) return 'Hay un tabulador real; usa espacios (la tecla Tab aquí pone 4 espacios).';
+  if (lead !== st.ind) return st.ind > lead ? `<b>IndentationError: expected an indented block</b><br>Esta línea va DENTRO de ${st.ind === 8 ? 'un if/elif/else, que a su vez está dentro de la función' : 'la función'}, así que necesita <b>${st.ind} espacios</b> al inicio (tienes ${lead}). En Python la sangría no es decoración: indica qué líneas pertenecen a qué bloque.` : `<b>IndentationError: unexpected indent</b><br>Esta línea debe llevar <b>${st.ind} espacios</b> al inicio y tiene ${lead}. ${st.ind === 0 ? 'Ya no está dentro de la función: va pegada al margen.' : ''}`;
+  const b = compact(raw.trim());
+  const C = [[/^(Import|Def|If|Elif|Else|Print|From)\b/, 'Python distingue mayúsculas y minúsculas: las palabras reservadas van en minúsculas (<code>import</code>, <code>def</code>, <code>if</code>…).'],
+   [/tk\.(TK|tk)\(/, '<b>AttributeError: module \'tkinter\' has no attribute \'TK\'</b><br>Es <code>tk.Tk()</code>: T mayúscula y k minúscula. Python distingue mayúsculas.'],
+   [/\.(confg|confi|cofig|conf|configg|confing)\(/, '<b>AttributeError: \'Label\' object has no attribute…</b><br>El método se llama <code>config</code>, completo.'],
+   [/\bfond=/, '<b>TclError: unknown option "-fond"</b><br>Es <code>font</code>, con t.'],
+   [/\b(venta|ventna|vetana|ventan)\b/, '<b>NameError: name … is not defined</b><br>La variable se llama <code>ventana</code>. Si la escribes distinto, para Python es otra variable que no existe.'],
+   [/\bRandom\./, 'El módulo es <code>random</code>, en minúscula.'],
+   [/^(if|elif|else|def)\b.*[^:]$/, '<b>SyntaxError: expected \':\'</b><br>Las líneas que abren un bloque (def, if, elif, else) terminan con dos puntos <code>:</code>.'],
+   [/^(if|elif) .*[^=!<>]=[^=]/, '<b>SyntaxError: invalid syntax. Maybe you meant \'==\'?</b><br>Un <code>=</code> guarda; para comparar se usan dos: <code>==</code>.'],
+   [/^else if\b/, 'En Python "si no, si" se escribe junto y corto: <code>elif</code>.'],
+   [/^else .+/, '<code>else</code> no lleva condición: atrapa todo lo demás. Solo <code>else:</code>.'],
+   [/\bprint\(/, 'Aquí no usamos print: el resultado se muestra en la ventana, cambiando el texto de una etiqueta con <code>.config(text=...)</code>.']];
+  for (const [r, m] of C) if (r.test(b)) return m;
+  const dq = (b.match(/"/g) || []).length, sq = (b.match(/'/g) || []).length;
+  if (dq % 2 || sq % 2) return '<b>SyntaxError: unterminated string literal</b><br>Abriste comillas y no las cerraste.';
+  const o = (b.match(/\(/g) || []).length, cl = (b.match(/\)/g) || []).length;
+  if (o !== cl) return `<b>SyntaxError: '(' was never closed</b><br>Abriste ${o} paréntesis y cerraste ${cl}.`;
+  return null;
+};
+const LBL = (v, txt, extra) => ({ok:l => RX(`${v}=tk\\.Label\\(ventana,text=Q(,font=\\(Q,\\d+(,Q)?\\))?(,fg=Q)?\\)`).test(l), errs:[[RX(`${v}=tk\\.label.*`), 'Es <code>tk.Label</code> con L mayúscula.'], [RX(`${v}=tk\\.Label\\(text.*`), 'El primer dato de Label es la ventana donde vive: <code>tk.Label(ventana, ...)</code>.']], code:`${v} = tk.Label(ventana, text="${txt}"${extra || ''})`});
+const PCK = v => ({ok:l => RX(`${v}\\.pack\\((pady=\\d+)?\\)`).test(l), errs:[[RX(`${v}\\.pack`), 'Faltan los paréntesis: <code>.pack()</code>. Sin paréntesis no se ejecuta.']], code:`${v}.pack(pady=10)`});
+const RES = (txt, col) => ({ind:8, ok:l => { const m = l.match(RX('etiqueta_resultado\\.config\\(text=(Q),fg=(Q)\\)')); return !!m && /^["'](#[0-9a-f]{3,6}|[a-z]+)["']$/i.test(m[2]); }, errs:[[/fg=/, 'El color va entre comillas: <code>fg="green"</code>, o con código: <code>fg="#11865a"</code>.'], [/^etiqueta_resultado\.config\(text=(?:"[^"]*"|'[^']*')\)$/, 'Agrega también el color con <code>, fg="…"</code> después del texto.']], code:`etiqueta_resultado.config(text="${txt}", fg="${col}")`});
+const PY = [
+ {ind:0, code:'import tkinter as tk', say:'Importa la librería gráfica <b>tkinter</b> y ponle el apodo <code>tk</code>.', why:'import trae herramientas ya hechas. tkinter dibuja ventanas, botones y etiquetas. "as tk" es un apodo para escribir menos.', ok:l => l === 'import tkinter as tk', errs:[[/^from tkinter import/, 'Esa forma también existe, pero en esta práctica usamos <code>tk.</code> en todo el código: escribe <code>import tkinter as tk</code>.'], [/^import tkinter$/, 'Te faltó el apodo: <code>as tk</code>.'], [/^import (tkinker|tkinter?r|tinker|tkinte)/, 'Revisa la ortografía: <code>tkinter</code>.']]},
+ {ind:0, code:'import random', say:'Importa el módulo <b>random</b>, que genera números al azar.', why:'Sin random no hay dados: es el equivalente de Aleatorio() en PSeInt.', ok:l => l === 'import random', errs:[[/^import ramdom|^import randon|^import rando$/, 'Revisa la ortografía: <code>random</code>.']]},
+ {ind:0, code:'def lanzar_dados():', say:'Crea una función llamada <code>lanzar_dados</code>. Es lo que pasará cada vez que alguien presione el botón.', why:'Una función es un bloque de código con nombre que se ejecuta cuando la llamas. El botón la llamará en cada clic.', ok:l => l === 'def lanzar_dados():', errs:[[/^def lanzar_dados:$/, 'Faltan los paréntesis antes de los dos puntos: <code>lanzar_dados():</code>.'], [/^def lanzar dados/, 'Los nombres no llevan espacios: usa guion bajo, <code>lanzar_dados</code>.'], [/^def [a-z_]+\(\):$/, 'Usa exactamente el nombre <code>lanzar_dados</code>: el botón lo va a buscar así.']]},
+ {ind:4, code:'dado1 = random.randint(1, 6)', say:'Dentro de la función (4 espacios o Tab), guarda en <code>dado1</code> un número al azar del 1 al 6 con <code>random.randint(1, 6)</code>.', why:'randint incluye los dos extremos: (1, 6) puede dar 1, 2, 3, 4, 5 o 6. En Python se asigna con un solo =.', ok:l => l === 'dado1=random.randint(1,6)', errs:[[/randint\(0,6\)/, 'Con (0, 6) podría salir 0, y ningún dado tiene cara 0.'], [/randint\(1,7\)/, 'randint SÍ incluye el último número: (1, 7) podría dar 7. Usa (1, 6).'], [/randint\(6\)/, 'randint necesita dos números: el mínimo y el máximo.'], [/^dado1<-/, 'Eso es PSeInt. En Python se asigna con <code>=</code>.'], [/random\.randint\(1,6\)$/, 'Revisa el nombre de la variable: <code>dado1</code>.']]},
+ {ind:4, code:'dado2 = random.randint(1, 6)', say:'Lo mismo para <code>dado2</code>.', why:'Cada dado necesita su propio número aleatorio.', ok:l => l === 'dado2=random.randint(1,6)', errs:[[/randint\(0,6\)/, 'Con (0, 6) podría salir 0.'], [/randint\(1,7\)/, 'randint incluye el último número: usa (1, 6).']]},
+ {ind:4, code:'suma = dado1 + dado2', say:'Calcula la <code>suma</code> de los dos dados.', why:'El mismo proceso que en PSeInt, con = en lugar de &lt;-.', ok:l => /^suma=(dado1\+dado2|dado2\+dado1)$/.test(l), errs:[[/^suma<-/, 'En Python es <code>=</code>.'], [/^suma==/, 'Para GUARDAR se usa un solo <code>=</code>.']]},
+ {ind:4, code:'etiqueta_dados.config(text=f"Dado 1: {dado1}   Dado 2: {dado2}")', say:'Cambia el texto de la etiqueta <code>etiqueta_dados</code> para mostrar los dos dados. Usa un <b>f-string</b>: una <code>f</code> antes de las comillas y las variables entre llaves <code>{dado1}</code>.', why:'Un f-string mete el VALOR de las variables dentro del texto. Sin la f, se vería literalmente "{dado1}". config cambia una propiedad de la etiqueta, aquí su texto.', ok:l => RX('etiqueta_dados\\.config\\(text=f(["\']).*\\{dado1\\}.*\\{dado2\\}.*\\1\\)').test(l), errs:[[RX('etiqueta_dados\\.config\\(text=(["\']).*\\{dado1\\}.*'), 'Te faltó la <code>f</code> antes de las comillas: sin ella se imprime literalmente {dado1}.'], [/text=f["'][^{]*dado1/, 'Las variables dentro del f-string van entre llaves: <code>{dado1}</code>.']]},
+ {ind:4, code:'etiqueta_suma.config(text=f"Suma: {suma}")', say:'Muestra la suma en <code>etiqueta_suma</code>, también con f-string.', why:'Así el usuario ve el número que decide el resultado.', ok:l => RX('etiqueta_suma\\.config\\(text=f(["\']).*\\{suma\\}.*\\1\\)').test(l), errs:[[RX('etiqueta_suma\\.config\\(text=(["\']).*\\{suma\\}.*'), 'Te faltó la <code>f</code> antes de las comillas.']]},
+ {ind:4, code:'if suma == 7 or suma == 11:', say:'Primera decisión en Python (recuerda: 4 espacios al inicio). Las piezas son:' + tpl([['if','si'],['suma == 7','pregunta 1'],['or','o'],['suma == 11','pregunta 2'],[':','dos puntos']]), why:'Es tu "Si suma = 7 O suma = 11 Entonces" de PSeInt, traducido: Si → if, O → or, Entonces → :', cond:[7, 11], kw:'if'},
+ {...RES('¡Ganaste!', 'green'), say:'Dentro del if (<b>8 espacios</b>): cambia el texto de <code>etiqueta_resultado</code> a tu mensaje de victoria y su color con <code>fg</code>.', why:'fg es el color de la letra (foreground). Esta línea solo se ejecuta si el if fue verdadero.'},
+ {ind:4, code:'elif suma == 2 or suma == 3 or suma == 12:', say:'Si no ganó, ¿perdió? Las piezas son:' + tpl([['elif','si no, si'],['suma == 2','pregunta 1'],['or','o'],['suma == 3','pregunta 2'],['or','o'],['suma == 12','pregunta 3'],[':','dos puntos']]), why:'elif es el "SiNo Si" de PSeInt: solo se revisa si el if de arriba fue falso.', cond:[2, 3, 12], kw:'elif'},
+ {...RES('Perdiste', 'red'), say:'Mensaje y color para cuando pierde (8 espacios).', why:'Rojo es una convención clara para "perdiste".'},
+ {ind:4, code:'else:', say:'Todos los demás casos: <code>else:</code>.', why:'else no lleva condición: atrapa lo que no entró ni en el if ni en el elif.', ok:l => l === 'else:', errs:[]},
+ {...RES('Punto: vuelve a tirar', 'orange'), say:'Mensaje y color para el punto (8 espacios).', why:'Con esto la función ya decide los tres casos.'},
+ {ind:0, code:'ventana = tk.Tk()', say:'Ya fuera de la función (0 espacios): crea la ventana principal con <code>tk.Tk()</code>.', why:'Esta línea crea la ventana vacía. Todo lo que pongas después vivirá dentro de ella.', ok:l => l === 'ventana=tk.Tk()', errs:[[/^ventana=tk\.Tk$/, 'Faltan los paréntesis: <code>tk.Tk()</code>.']]},
+ {ind:0, code:'ventana.title("Simulador de Dados")', say:'Ponle título a la ventana con <code>.title("...")</code>.', why:'El título aparece en la barra de arriba de la ventana.', ok:l => RX('ventana\\.title\\(Q\\)').test(l), errs:[[/^ventana\.title=/, 'title es un método: se usa con paréntesis, <code>ventana.title("Mi título")</code>.']]},
+ {ind:0, code:'ventana.geometry("360x260")', say:'Define el tamaño: <code>.geometry("anchoxalto")</code>, con una letra x en medio, sin espacios.', why:'La geometría se da en píxeles: ancho por alto.', ok:l => /^ventana\.geometry\((["'])\d{3,4}x\d{3,4}\1\)$/.test(l), errs:[[/geometry\(["']\d+\*\d+/, 'Se usa la letra x, no el asterisco: "360x260".'], [/geometry\(["']\d+ x \d+/, 'Sin espacios: "360x260".'], [/geometry\(\d/, 'El tamaño va entre comillas: <code>"360x260"</code>.']]},
+ {...LBL('titulo', 'Simulador de Dados', ', font=("Arial", 16)'), ind:0, say:'Crea una etiqueta <code>titulo</code> con <code>tk.Label(ventana, text="...", font=("Arial", 16))</code>. El font es opcional.', why:'Label es un texto dentro de la ventana. El primer dato siempre es dónde vive (la ventana).'},
+ {...PCK('titulo'), ind:0, say:'Coloca la etiqueta en la ventana con <code>.pack()</code>. Puedes darle aire con <code>pady=10</code>.', why:'Crear un widget no basta: si no lo empaquetas con pack, existe pero no se ve. Este fue un error común.'},
+ {ind:0, code:'boton = tk.Button(ventana, text="Lanzar dados", command=lanzar_dados)', say:'Crea el botón. Con <code>command=lanzar_dados</code> (¡sin paréntesis!) le dices qué función ejecutar al hacer clic.', why:'Si escribes lanzar_dados() con paréntesis, la función se ejecutaría UNA vez al crear el botón, no en cada clic.', ok:l => RX('boton=tk\\.Button\\(ventana,text=Q,command=lanzar_dados\\)').test(l), errs:[[/command=lanzar_dados\(\)/, 'Sin paréntesis: <code>command=lanzar_dados</code>. Con paréntesis la función se ejecuta en ese instante y no al hacer clic.'], [/tk\.button/, 'Es <code>tk.Button</code> con B mayúscula.'], [/command=(?!lanzar_dados\))/, 'El comando debe ser el nombre de tu función: <code>lanzar_dados</code>.']]},
+ {...PCK('boton'), ind:0, say:'Empaqueta el botón.', why:'Sin pack, el botón no aparece.'},
+ {...LBL('etiqueta_dados', 'Dado 1: -   Dado 2: -'), ind:0, say:'Crea <code>etiqueta_dados</code>, la etiqueta que mostrará los dados. Su texto inicial puede ser "Dado 1: -   Dado 2: -".', why:'Tu función cambia este texto con config. Si esta etiqueta no existe, la función falla con NameError.'},
+ {...PCK('etiqueta_dados'), ind:0, say:'Empaquétala.', why:'Sin pack no se ve.'},
+ {...LBL('etiqueta_suma', 'Suma: -'), ind:0, say:'Crea <code>etiqueta_suma</code>.', why:'Aquí aparecerá la suma.'},
+ {...PCK('etiqueta_suma'), ind:0, say:'Empaquétala.', why:'Sin pack no se ve.'},
+ {...LBL('etiqueta_resultado', 'Presiona el botón', ', font=("Arial", 14)'), ind:0, say:'Crea <code>etiqueta_resultado</code>, donde saldrá el mensaje de ganar o perder.', why:'Un error real de una entrega: crearon otra vez etiqueta_dado1 en lugar de etiqueta_resultado, y el programa tronó.'},
+ {...PCK('etiqueta_resultado'), ind:0, say:'Empaquétala.', why:'Ya casi.'},
+ {ind:0, code:'ventana.mainloop()', say:'Última línea: <code>ventana.mainloop()</code> mantiene la ventana abierta esperando clics.', why:'mainloop es un ciclo infinito que escucha eventos (clics). Sin él, la ventana se cierra en cuanto se abre.', ok:l => l === 'ventana.mainloop()', errs:[[/^ventana\.mainloop$/, 'Faltan los paréntesis: sin ellos no se llama la función y la ventana no se queda abierta.']]}];
+PY.forEach(s => { if (s.cond) { const rx = new RegExp(`^${s.kw} (.+):$`); s.ok = l => { const m = l.match(rx); return !!m && !condCheck(m[1], s.cond, true); }; s.condErr = l => { const m = l.match(rx); return m ? condCheck(m[1], s.cond, true) : null; }; s.errs = s.errs || []; } });
+
+/* ---------- conceptos nuevos (antes de teclear) ---------- */
+const LP = {
+ 0:{t:'¿Qué es un algoritmo?', h:`<p>Un <b>algoritmo</b> es una lista de pasos ordenados para resolver un problema, como una receta de cocina. En PSeInt todo algoritmo tiene un <b>inicio</b> y un <b>fin</b>, y entre ellos van tus instrucciones.</p><p>El nombre es como el título de tu receta: <b>no puede llevar espacios</b> (la computadora pensaría que son dos palabras distintas). Si quieres separar palabras, usa mayúsculas (<code>CalcularPromedio</code>) o guion bajo (<code>Calcular_Promedio</code>).</p>`, ej:'Algoritmo CalcularPromedio\n    // aquí van los pasos\nFinAlgoritmo', q:['¿Cuál de estos nombres es válido para un algoritmo?', ['Juego de dados', 'JuegoDeDados', 'Juego de-dados'], 1, 'JuegoDeDados no tiene espacios. Los otros dos sí, y PSeInt no los acepta como nombre.']},
+ 1:{t:'Variables: Definir y Como Entero', h:`<p>Una <b>variable</b> es una cajita con nombre dentro de la memoria de la computadora. Ahí guardas un dato para usarlo después. Tu programa necesita tres cajitas: una para cada dado y una para la suma.</p>
+  <p><b>Definir</b> significa "crea estas cajitas". Hay que crearlas <b>antes</b> de usarlas, igual que necesitas una caja antes de guardar algo en ella.</p>
+  <p><b>Como</b> dice <b>qué tipo de dato</b> cabe en la caja. Es importante porque la computadora guarda y opera distinto un número que un texto:</p>
+  <div class="scroll"><table><thead><tr><th>Tipo</th><th>Qué guarda</th><th>Ejemplos</th></tr></thead><tbody>
+  <tr><td><b>Entero</b></td><td>Números sin decimales</td><td>15, 0, −3, un dado: 4</td></tr>
+  <tr><td><b>Real</b></td><td>Números con decimales</td><td>17.50, 1.68, 36.6</td></tr>
+  <tr><td><b>Caracter</b></td><td>Texto</td><td>"Ana", "¡Ganaste!"</td></tr>
+  <tr><td><b>Logico</b></td><td>Verdadero o Falso</td><td>¿Ya ganó? Verdadero</td></tr></tbody></table></div>
+  <p>Los dados caen en 1, 2, 3, 4, 5 o 6, nunca en 3.5, y su suma tampoco tiene decimales. Por eso los tres son <b>Entero</b>.</p>
+  <p><b>Cómo se escribe:</b> <code>Definir</code> + los nombres separados por comas + <code>Como</code> + el tipo.</p>`, ej:'Definir edad, hermanos Como Entero\nDefinir estatura Como Real\nDefinir nombre Como Caracter', q:['Quieres guardar el precio de un refresco: $17.50. ¿Cómo lo defines?', ['Definir precio Como Entero', 'Definir precio Como Real', 'Definir precio Como Caracter'], 1, '17.50 tiene decimales, así que es Real. Si lo guardaras como Entero perderías los 50 centavos.']},
+ 2:{t:'Escribir: la salida', h:`<p><b>Escribir</b> muestra algo en la pantalla: es la <b>salida</b> del programa, lo que el usuario ve.</p><p>El texto va entre <b>comillas dobles</b>. Las comillas no se muestran, solo marcan dónde empieza y termina el texto. Lo de adentro aparece exactamente como lo escribiste.</p>`, ej:'Escribir "Bienvenido al juego"\n// En pantalla se ve:  Bienvenido al juego', q:['¿Qué aparece en pantalla con  Escribir "Hola"?', ['Hola', '"Hola"', 'Nada, falta algo'], 0, 'Las comillas solo marcan el texto: en pantalla se ve Hola, sin comillas.']},
+ 3:{t:'Asignar con <- y la función Aleatorio', h:`<p><b>Asignar</b> es guardar un valor en una variable. En PSeInt se usa la flecha <code>&lt;-</code> (el signo menor que y un guion). Léela como "<b>recibe</b>": <code>edad &lt;- 15</code> se lee "edad recibe 15".</p><p>La variable que recibe siempre va a la <b>izquierda</b>, y lo que se guarda va a la derecha.</p>
+  <p><b>Aleatorio(mínimo, máximo)</b> es una <b>función</b>: una herramienta que ya viene hecha y te devuelve un resultado. Esta devuelve un número al azar entre el mínimo y el máximo, <b>incluyendo los dos</b>. Es nuestro dado virtual.</p>`, ej:'edad <- 15\nnumero <- Aleatorio(1, 10)\n// numero puede valer 1, 2, ... o 10', q:['¿Qué valores puede dar Aleatorio(1, 6)?', ['Del 0 al 6', 'Del 1 al 6', 'Del 1 al 5'], 1, 'Aleatorio incluye los dos extremos: 1, 2, 3, 4, 5 o 6. Justo las caras de un dado.']},
+ 5:{t:'Operar y guardar', h:`<p>A la derecha de la flecha puede ir una <b>operación</b>. La computadora primero <b>calcula</b> lo de la derecha y después <b>guarda</b> el resultado en la variable de la izquierda.</p><p>Al escribir el nombre de una variable en una operación, la computadora usa el <b>valor</b> que tiene guardado.</p>`, ej:'precio <- 20\npropina <- 5\ntotal <- precio + propina\n// total vale 25', q:['Si dado1 vale 4 y dado2 vale 5, ¿qué guarda  suma <- dado1 + dado2 ?', ['45', '9', 'La palabra "dado1 + dado2"'], 1, 'La computadora toma los valores (4 y 5), los suma y guarda 9.']},
+ 6:{t:'Mostrar el valor de una variable', h:`<p>Para mostrar texto y además el valor de una variable, se separan con una <b>coma</b>:</p><p>• Lo que va <b>entre comillas</b> se muestra tal cual.<br>• Lo que va <b>sin comillas</b> es una variable, y se muestra su <b>valor</b>.</p>`, ej:'edad <- 15\nEscribir "Tu edad es: ", edad\n// En pantalla:  Tu edad es: 15', q:['Si edad vale 15, ¿qué muestra  Escribir "edad" ?', ['15', 'edad', 'Un error'], 1, 'Como edad está entre comillas, es texto: se muestra la palabra edad, no el 15.']},
+ 9:{t:'Decisiones: Si … Entonces, y la palabra O', h:`<p>Hasta aquí el programa hacía todo en orden, una línea tras otra. Ahora va a <b>tomar una decisión</b>: hacer una cosa u otra según lo que salga en los dados.</p>
+  <p>Para decidir, la computadora se hace una <b>pregunta</b> que solo se responde <b>Verdadero</b> o <b>Falso</b>. A esa pregunta se le llama <b>condición</b>. Por ejemplo, <code>suma = 7</code> pregunta "¿la suma vale 7?". Aquí el <code>=</code> no guarda nada: <b>pregunta</b>.</p>
+  <p><b>Estructura:</b> <code>Si</code> [pregunta] <code>Entonces</code>. Las líneas de abajo solo se ejecutan si la respuesta es Verdadero.</p>
+  <h4>¿Y si son dos preguntas?</h4>
+  <p>Para ganar, la suma puede ser 7 <b>o</b> 11. Las dos preguntas se unen con la palabra <span class="ko">O</span> (es la letra O, no el número cero). Funciona igual que en español: "¿hoy es sábado <span class="ko">O</span> domingo?" es Verdadero si es cualquiera de los dos.</p>
+  <div class="scroll"><table><thead><tr><th>Si la suma vale…</th><th>¿suma = 7?</th><th>¿suma = 11?</th><th>suma = 7 <span class="ko">O</span> suma = 11</th></tr></thead><tbody>
+  <tr><td>7</td><td>Verdadero</td><td>Falso</td><td><b>Verdadero</b> (basta una)</td></tr>
+  <tr><td>11</td><td>Falso</td><td>Verdadero</td><td><b>Verdadero</b> (basta una)</td></tr>
+  <tr><td>5</td><td>Falso</td><td>Falso</td><td><b>Falso</b> (ninguna se cumple)</td></tr></tbody></table></div>
+  <p>También existe <b>Y</b>: con Y se tienen que cumplir <b>las dos</b> preguntas al mismo tiempo. Aquí no sirve, porque la suma no puede valer 7 y 11 a la vez.</p>
+  <h4>Error común</h4>
+  <p>En español decimos "¿la suma es 7 o 11?", pero la computadora revisa cada lado del <span class="ko">O</span> por separado, y cada lado tiene que ser una pregunta completa:</p>
+  <p>✔ <code>suma = 7 <span class="ko">O</span> suma = 11</code> → dos preguntas completas.<br>✘ <code>suma = 7 <span class="ko">O</span> 11</code> → el 11 solo no es una pregunta: ¿11 qué?</p>`, ej:'Si dia = "sábado" O dia = "domingo" Entonces\n    Escribir "No hay clases"\nFinSi', q:['Si la suma vale 5, ¿qué responde la condición  suma = 7 O suma = 11 ?', ['Verdadero', 'Falso'], 1, 'Con 5 ninguna de las dos preguntas se cumple (5 no es 7 y tampoco es 11), así que la respuesta es Falso.']},
+ 11:{t:'SiNo: el camino de cuando es Falso', h:`<p><b>SiNo</b> abre el segundo camino: lo que pasa cuando la condición es <b>Falsa</b>. Siempre se ejecuta solo <b>uno</b> de los dos caminos, nunca los dos.</p>`, ej:'Si edad >= 18 Entonces\n    Escribir "Puedes votar"\nSiNo\n    Escribir "Todavía no"\nFinSi', q:['¿Cuándo se ejecuta lo que está después de SiNo?', ['Cuando la condición es Verdadera', 'Cuando la condición es Falsa', 'Siempre'], 1, 'SiNo es el camino de cuando la condición NO se cumple.']},
+ 12:{t:'Decisión anidada', h:`<p>Una decisión <b>anidada</b> es un Si dentro de otro. La segunda pregunta solo se hace si la primera fue falsa: primero preguntas "¿ganó?" y, solo si no ganó, preguntas "¿perdió?".</p>`, ej:'Si calificacion >= 9 Entonces\n    Escribir "Excelente"\nSiNo\n    Si calificacion >= 6 Entonces\n        Escribir "Aprobado"\n    SiNo\n        Escribir "Reprobado"\n    FinSi\nFinSi', q:['Si la suma vale 7, ¿el programa llega a revisar si es 2, 3 o 12?', ['Sí', 'No'], 1, 'Con 7 la primera condición es Verdadera, así que el programa nunca entra al SiNo donde está la segunda pregunta.']},
+ 16:{t:'Cerrar con FinSi', h:`<p>Cada <code>Si</code> que abres necesita su <code>FinSi</code>, como cada paréntesis que abres necesita cerrarse. Se cierran de adentro hacia afuera: primero el Si más interno.</p>`, q:['Si abriste 2 decisiones Si, ¿cuántos FinSi necesitas?', ['1', '2', '3'], 1, 'Un FinSi por cada Si: 2.']}};
+const LY = {
+ 0:{t:'import: traer herramientas', h:`<p>Python trae muchas herramientas guardadas en <b>módulos</b> (también llamados librerías). Con <code>import</code> las traes a tu programa para usarlas.</p><p><b>tkinter</b> sirve para dibujar ventanas, botones y textos. Con <code>as tk</code> le pones un <b>apodo</b> para escribir menos: en lugar de <code>tkinter.Label</code> escribirás <code>tk.Label</code>.</p>`, ej:'import math\nimport datetime as dt', q:['Después de  import tkinter as tk , ¿cómo se crea una ventana?', ['tk.Tk()', 'tkinter.ventana()', 'Tk.tk()'], 0, 'Usas el apodo tk, un punto y la herramienta Tk().']},
+ 2:{t:'Funciones con def', h:`<p>Una <b>función</b> es un bloque de código con nombre que se ejecuta cuando alguien la llama. Aquí la llamará el botón en cada clic.</p><p><b>Cómo se escribe:</b> <code>def</code> + nombre + <code>()</code> + <code>:</code>. Las líneas que pertenecen a la función van debajo, con <b>sangría</b> (4 espacios al inicio).</p>`, ej:'def saludar():\n    print("Hola")\n    print("¿Cómo estás?")', q:['¿Qué le falta a  def saludar() ?', ['Nada', 'Los dos puntos al final', 'Comillas'], 1, 'Toda línea que abre un bloque (def, if, elif, else) termina con dos puntos.']},
+ 3:{t:'Variables en Python, sangría y randint', h:`<p><b>Diferencia importante con PSeInt:</b> en Python <b>no existe Definir</b>. La variable se crea en el momento en que le asignas un valor, y Python <b>deduce el tipo</b> solo: si guardas 15 sabe que es entero (int); si guardas "Ana", que es texto (str).</p>
+  <p>Para asignar se usa <b>un solo</b> <code>=</code> (en PSeInt era <code>&lt;-</code>).</p>
+  <p><b>Sangría:</b> esta línea va dentro de la función, por eso lleva 4 espacios al inicio. En Python la sangría no es decoración: es la forma de decir "esto pertenece a la función".</p>
+  <p><b>random.randint(1, 6)</b> da un entero al azar del 1 al 6, <b>incluyendo los dos extremos</b>. Es el Aleatorio(1, 6) de Python.</p>`, ej:'edad = 15          # int (entero)\nestatura = 1.68    # float (real)\nnombre = "Ana"     # str (texto)', q:['En Python, ¿hay que escribir Definir antes de usar una variable?', ['Sí, igual que en PSeInt', 'No: se crea al asignarle un valor'], 1, 'Python crea la variable y deduce su tipo en cuanto le asignas un valor con =.']},
+ 6:{t:'Etiquetas, .config y f-strings', h:`<p>Más abajo crearás <b>etiquetas</b> (textos en la ventana). Una etiqueta es un <b>objeto</b> con propiedades, como su texto o su color. <code>.config(...)</code> cambia esas propiedades.</p>
+  <p>Un <b>f-string</b> es un texto con una <code>f</code> antes de las comillas. Dentro, lo que va entre <b>llaves</b> <code>{ }</code> se reemplaza por el valor de la variable.</p>`, ej:'nombre = "Ana"\nsaludo = f"Hola, {nombre}"\n# saludo vale: Hola, Ana', q:['Si suma vale 9, ¿qué texto produce  f"Suma: {suma}" ?', ['Suma: {suma}', 'Suma: 9', 'Suma: suma'], 1, 'Las llaves se reemplazan por el valor: Suma: 9. Sin la f se vería literalmente {suma}.']},
+ 8:{t:'if, == y or', h:`<p>Es tu <code>Si … Entonces</code> de PSeInt, traducido:</p><p>• <code>Si</code> → <code>if</code><br>• <code>=</code> (comparar) → <code>==</code><br>• <code>O</code> → <code>or</code><br>• <code>Entonces</code> → <code>:</code></p><p><b>¡Ojo!</b> En Python un <code>=</code> GUARDA y dos <code>==</code> COMPARAN. Confundirlos es uno de los errores más comunes.</p>`, ej:'if edad >= 18:\n    print("Puedes votar")', q:['¿Cuál de estas expresiones PREGUNTA si suma es igual a 7?', ['suma = 7', 'suma == 7'], 1, 'suma == 7 compara. suma = 7 guardaría un 7 en la variable.']},
+ 9:{t:'Cambiar varias propiedades a la vez', h:`<p>En <code>.config()</code> puedes cambiar varias propiedades separándolas con comas. <code>text</code> es el texto y <code>fg</code> (foreground) es el <b>color de la letra</b>. El color va entre comillas, en inglés ("green", "red", "orange") o en código ("#11865a").</p><p>Esta línea lleva <b>8 espacios</b>: está dentro del if, que a su vez está dentro de la función.</p>`, ej:'aviso.config(text="Cuidado", fg="red")', q:['¿Qué cambia fg?', ['El color de fondo', 'El color de la letra', 'El tamaño'], 1, 'fg = foreground, el color del texto. El fondo sería bg.']},
+ 10:{t:'elif', h:`<p><code>elif</code> es la abreviación de "else if": el <b>SiNo Si</b> de tu PSeInt. Solo se revisa si el if de arriba fue falso.</p>`, ej:'if calificacion >= 9:\n    print("Excelente")\nelif calificacion >= 6:\n    print("Aprobado")', q:['¿Cuándo se revisa la condición del elif?', ['Cuando el if fue verdadero', 'Cuando el if fue falso'], 1, 'Si el if fue verdadero, Python ya no revisa el elif.']},
+ 12:{t:'else', h:`<p><code>else</code> atrapa todos los casos que no entraron ni en el if ni en el elif. <b>No lleva condición</b>, solo dos puntos.</p>`, ej:'else:\n    print("Reprobado")', q:['¿else lleva una condición?', ['Sí', 'No'], 1, 'else es "en cualquier otro caso": no necesita pregunta.']},
+ 14:{t:'Crear la ventana: tk.Tk()', h:`<p><code>tk.Tk()</code> crea la <b>ventana principal</b> vacía y la guardas en la variable <code>ventana</code>. Todo lo que crees después vivirá dentro de ella.</p><p>Va <b>sin sangría</b> porque ya no forma parte de la función: la función terminó en la línea anterior.</p>`, q:['¿Por qué esta línea va pegada al margen (0 espacios)?', ['Porque ya no pertenece a la función', 'Porque es más corta'], 0, 'La sangría indica a qué bloque pertenece una línea. Esta ya está fuera de lanzar_dados.']},
+ 15:{t:'Métodos: objeto.método()', h:`<p>Un <b>método</b> es una acción que un objeto sabe hacer. Se escribe <code>objeto.método(datos)</code>. Por ejemplo, la ventana sabe ponerse un título con <code>.title()</code> y cambiar de tamaño con <code>.geometry()</code>.</p>`, ej:'ventana.title("Mi juego")\nventana.geometry("400x300")   # ancho x alto', q:['¿Cuál forma de geometry es correcta?', ['ventana.geometry("360x260")', 'ventana.geometry("360*260")', 'ventana.geometry(360x260)'], 0, 'Va entre comillas, con la letra x en medio y sin espacios.']},
+ 17:{t:'Widgets: Label', h:`<p>Los elementos de una ventana (textos, botones, cajas) se llaman <b>widgets</b>. <code>tk.Label</code> crea un texto.</p><p>El <b>primer dato</b> siempre es la ventana donde vive. Después van las propiedades con nombre: <code>text=</code>, <code>font=</code>, etc.</p>`, ej:'aviso = tk.Label(ventana, text="Hola", font=("Arial", 20))', q:['¿Cuál es el primer dato que recibe tk.Label(...)?', ['El texto', 'La ventana donde vive', 'El color'], 1, 'Primero dónde vive (ventana) y después sus propiedades.']},
+ 18:{t:'pack: colocar en la ventana', h:`<p>Crear un widget no basta: existe en la memoria, pero <b>no aparece</b> hasta que lo colocas en la ventana con <code>.pack()</code>. pack los acomoda uno debajo de otro. <code>pady=10</code> deja 10 píxeles de aire arriba y abajo.</p>`, q:['Si creas un Label pero no le haces pack, ¿qué pasa?', ['Se ve normal', 'No se ve', 'Python marca error'], 1, 'No hay error, pero el widget no aparece. Es un error silencioso, de los más difíciles de encontrar.']},
+ 19:{t:'Botones y command', h:`<p><code>tk.Button</code> crea un botón. Con <code>command=</code> le dices qué función ejecutar al hacer clic.</p><p>El nombre de la función va <b>sin paréntesis</b>: <code>command=lanzar_dados</code> significa "cuando hagan clic, llama a lanzar_dados". Con paréntesis, <code>lanzar_dados()</code>, la función se ejecutaría una sola vez en ese momento.</p>`, q:['¿Qué significa  command=lanzar_dados  (sin paréntesis)?', ['Ejecuta la función ahora mismo', 'Ejecuta la función cada vez que hagan clic'], 1, 'Sin paréntesis le pasas la función al botón para que él la llame en cada clic.']},
+ 27:{t:'mainloop: mantener viva la ventana', h:`<p><code>mainloop()</code> es un ciclo que se repite sin parar: mantiene la ventana abierta y "escucha" los clics. Siempre va al final del programa.</p>`, q:['Si olvidas mainloop(), ¿qué pasa con la ventana?', ['Se queda abierta igual', 'Se cierra o ni siquiera aparece'], 1, 'Sin el ciclo, el programa termina en cuanto llega a la última línea y la ventana desaparece.']}};
+Object.entries(LP).forEach(([i, l]) => PSE[i].learn = l);
+Object.entries(LY).forEach(([i, l]) => PY[i].learn = l);
+const learnHTML = (key, i, L, py) => { const done = S.d.learned[key + i];
+  return `<div class="learn"><div class="lt">Concepto nuevo</div><h3>${L.t}</h3>${L.h}
+   ${L.ej ? `<p style="margin-bottom:6px"><b>Ejemplo</b> (con otros datos, no es tu respuesta):</p><div class="codebox mini">${L.ej.split('\n').map((l, j) => `<div><span class="n">${j + 1}</span>${hl(l, py)}</div>`).join('')}</div>` : ''}
+   <div class="lq"><b>Comprueba que lo entendiste:</b> ${esc(L.q[0])}
+   ${done ? `<div class="fb show ok">✔ ${esc(L.q[3])}</div>` : `<div class="row">${L.q[1].map((o, j) => `<button class="btn g" data-q="${j}">${esc(o)}</button>`).join('')}</div><div class="fb" id="lqf"></div>`}</div></div>`; };
+
+const hl = (code, py) => { let h = esc(code);
+  h = h.replace(/(&quot;.*?&quot;|&#39;.*?&#39;)/g, '<span class="s">$1</span>');
+  const kw = py ? /\b(import|as|def|if|elif|else|or|and)\b/g : /\b(Algoritmo|FinAlgoritmo|Proceso|FinProceso|Definir|Como|Entero|Real|Caracter|Logico|Aleatorio|Escribir|Si|SiNo|FinSi|Entonces|O)\b/g;
+  return h.replace(/(<span class="s">.*?<\/span>)|(\b\d+\b)|([A-Za-z_]+)/g, (m, s, n, w) => s ? s : n ? `<span class="nn">${n}</span>` : (/^(O|Y|or|and)$/.test(w) && kw.test(w) ? (kw.lastIndex = 0, `<span class="op">${w}</span>`) : kw.test(w) ? (kw.lastIndex = 0, `<span class="k">${w}</span>`) : (kw.lastIndex = 0, w))); };
+
+const lineMission = (key, steps, py, title, lead, xp, onDone) => {
+  const arr = S.d[key]; const i = arr.length, total = steps.length;
+  const lines = arr.map((l, j) => `<div><span class="n">${j + 1}</span>${hl(py ? l : '    '.repeat(pseIndent(j)) + l.trim(), py)}</div>`).join('');
+  const st = steps[i];
+  const cur = st ? `<div class="cur"><span class="n">${i + 1}</span>${py ? ' '.repeat(st.ind) : '    '.repeat(pseIndent(i))}▌</div>` : '';
+  return `<div class="card hi">${head(M.findIndex(m => m.k === key), lead)}
+   ${st && st.learn ? learnHTML(key, i, st.learn, py) : ''}
+   <div class="ed"><div><div class="codebox" id="cb">${lines}${cur}</div></div>
+   <div>${st ? `<div class="stepcount">Línea ${i + 1} de ${total}</div><h3 style="margin-top:6px">${title}</h3><p>${st.say}</p>
+     ${py ? `<div class="tip" style="font-size:15px">Sangría de esta línea: <b>${st.ind} espacios</b>${st.ind ? ' (presiona Tab ' + st.ind / 4 + (st.ind === 4 ? ' vez' : ' veces') + ')' : ' (pegada al margen)'}.</div>` : ''}
+     <input class="stepin" id="lin" aria-label="Escribe la línea ${i + 1}">
+     <div class="row"><button class="btn o" id="lok">Comprobar (Enter)</button><button class="btn g" id="lhint">${st.learn ? 'Pista (gratis: concepto nuevo)' : 'Pista (−5 XP)'}</button></div>
+     <div class="fb" id="lf"></div><div class="hintbox" id="lh"></div>
+     <details><summary>¿Por qué esta línea?</summary><p>${st.why}</p></details>`
+   : `<h3>¡Código completo!</h3><p>Escribiste las ${total} líneas tú mismo.</p><div id="extra"></div>`}</div></div></div>`;
+};
+const lineBind = (key, steps, py, onDone) => {
+  const cb = $('#cb'); cb.scrollTop = cb.scrollHeight;
+  if (S.d[key].length >= steps.length) { onDone(); return; }
+  const inp = $('#lin'), st = steps[S.d[key].length]; guard(inp); inp.focus(); let tries = 0;
+  inp.addEventListener('keydown', e => { if (e.key === 'Tab' && py) { e.preventDefault(); const p = inp.selectionStart; inp.value = inp.value.slice(0, p) + '    ' + inp.value.slice(inp.selectionEnd); inp.selectionStart = inp.selectionEnd = p + 4; } if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } });
+  if (st.learn && !S.d.learned[key + S.d[key].length]) { inp.disabled = true; $('#lok').disabled = true; $('#lhint').disabled = true; inp.placeholder = 'Primero responde la pregunta del concepto'; }
+  document.querySelectorAll('.lq [data-q]').forEach(b => b.onclick = () => { const L = st.learn, ok = +b.dataset.q === L.q[2];
+    if (ok) { S.d.learned[key + S.d[key].length] = 1; save(); addXP(3); b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true); b.style.background = 'var(--ok)'; b.style.color = '#fff'; fb($('#lqf'), 'ok', '✔ ' + esc(L.q[3]) + ' Ahora sí, escribe tu línea abajo.'); inp.disabled = false; $('#lok').disabled = false; $('#lhint').disabled = false; inp.placeholder = ''; inp.focus(); }
+    else { err('concepto'); b.disabled = true; fb($('#lqf'), 'bad', 'No es esa. ' + esc(L.q[3])); } });
+  $('#lhint').onclick = () => { if (!$('#lh').dataset.on) { if (!st.learn) { S.hints++; addXP(-5); } $('#lh').dataset.on = 1; } $('#lh').innerHTML = `Una línea correcta se ve así (escríbela tú, adáptala si quieres):<br><code>${esc(py ? ' '.repeat(st.ind) + st.code : st.code)}</code>`; };
+  $('#lok').onclick = () => {
+    const raw = inp.value;
+    if (!raw.trim()) return fb($('#lf'), 'info', 'Escribe la línea en el recuadro oscuro.');
+    let msg = null;
+    if (py) { msg = PYC(raw, st); }
+    const src = st.cond ? raw.replace(/[()]/g, ' ') : raw;
+    const l = py ? compact(src.trim()) : compact(src.trim().replace(/;$/, ''), true);
+    if (!msg && st.ok(l)) {
+      S.d[key].push(py ? raw.replace(/\s+$/, '') : raw.trim().replace(/;$/, '')); if (!tries) S.firstTry++; save(); addXP(tries ? 4 : 8);
+      if (S.d[key].length % 6 === 0) say(['¡Vas volando!', 'Línea a línea se construye un programa.', 'Eso, sin copiar y entendiendo.'][Math.floor(Math.random() * 3)], 'wow');
+      render(); return; }
+    if (!msg && st.condErr) msg = st.condErr(l);
+    if (!msg) for (const [r, m] of (st.errs || [])) if (r.test(l)) { msg = m; break; }
+    tries++; err(key);
+    fb($('#lf'), 'bad', msg || (py ? 'Todavía no. Compara tu línea con lo que pide la instrucción: nombres exactos, paréntesis, comillas y signos.' : 'Todavía no. Revisa que uses las palabras de PSeInt y los nombres de variables exactos.') + (tries >= 3 && !$('#lh').dataset.on ? '<br><small>¿Atorado? Usa la pista.</small>' : ''));
+    if (tries === 2) say('Lee el mensaje rojo con calma: te dice qué falta.', 'sad');
+  };
+};
+
+/* ================= MISIÓN 4: PSeInt ================= */
+R.pse = () => lineMission('pse', PSE, false, 'Escribe la instrucción', 'Vas a escribir el algoritmo línea por línea. Cada línea se revisa al momento. Al final lo ejecutas en el simulador de PSeInt.', 0);
+const pseSim = () => { const L = S.d.pse, q = i => quoted(L[i]); const a = r6(), b = r6(), s = a + b, v = verdict(s);
+  const tail = i => { const m = L[i].match(/,\s*(.+)$/); return m && /suma/i.test(m[1]) ? String(s) : ''; };
+  return [`<span class="sys">*** Ejecución Iniciada. ***</span>`, esc(q(2)), esc(q(6)) + a, esc(q(7)) + b, esc(q(8)) + s, esc(v === 'Gana' ? q(10) : v === 'Pierde' ? q(13) : q(15) + tail(15)), `<span class="sys">*** Ejecución Finalizada. ***</span>`].join('\n'); };
+R.pse.bind = () => lineBind('pse', PSE, false, () => {
+  $('#extra').innerHTML = `<p>Ahora ejecútalo <b>3 veces</b> para ver cómo cambian los resultados.</p><div class="console" id="con"></div><div class="row"><button class="btn o" id="prun">Ejecutar (F9)</button><span id="pc">${S.d.pseRuns}/3</span></div>`;
+  $('#prun').onclick = () => { $('#con').innerHTML = pseSim(); S.d.pseRuns++; save(); $('#pc').textContent = Math.min(S.d.pseRuns, 3) + '/3'; if (S.d.pseRuns >= 3 && !S.done.pse) setTimeout(() => complete('pse', 150, 'Tu algoritmo funciona. Ahora lo vas a dibujar.'), 600); };
+});
+
+/* ================= MISIÓN 5: diagrama ================= */
+const SH = {term:'Óvalo · inicio o fin', proc:'Rectángulo · proceso', io:'Paralelogramo · entrada/salida', dec:'Rombo · decisión'};
+const SHSVG = {term:'<svg viewBox="0 0 34 22"><rect x="1" y="3" width="32" height="16" rx="8" fill="none" stroke="currentColor" stroke-width="2"/></svg>', proc:'<svg viewBox="0 0 34 22"><rect x="2" y="3" width="30" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg>', io:'<svg viewBox="0 0 34 22"><path d="M8 3h25l-7 16H1z" fill="none" stroke="currentColor" stroke-width="2"/></svg>', dec:'<svg viewBox="0 0 34 22"><path d="M17 1l16 10-16 10L1 11z" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
+const DIA = [[0, 'term'], [1, 'proc'], [2, 'io'], [3, 'proc'], [4, 'proc'], [5, 'proc'], [6, 'io'], [7, 'io'], [8, 'io'], [9, 'dec'], [10, 'io'], [12, 'dec'], [13, 'io'], [15, 'io'], [18, 'term']];
+const SHWHY = {term:'El óvalo marca dónde empieza y dónde termina el algoritmo.', proc:'El rectángulo es un proceso: declarar variables, asignar o calcular.', io:'El paralelogramo es entrada o salida de datos: aquí Escribir muestra algo al usuario.', dec:'El rombo es una decisión: una pregunta con dos caminos, Verdadero y Falso.'};
+R.dia = () => `<div class="card hi">${head(5, 'Cada instrucción de tu algoritmo tiene una figura en el diagrama de flujo. Elige la figura correcta para cada una de TUS líneas.')}
+ <div class="tip">${Object.keys(SH).map(k => `<span style="display:inline-flex;gap:6px;align-items:center;margin-right:14px">${SHSVG[k]}${SH[k]}</span>`).join('')}</div>
+ <div id="dqs">${DIA.map(([i]) => `<div class="dq" id="dq${i}"><code>${esc(S.d.pse[i] || '')}</code><div class="shapes">${Object.keys(SH).map(k => `<button data-i="${i}" data-k="${k}" class="${S.d.shapes[i] === k ? 'sel' : ''}" aria-label="${SH[k]}">${SHSVG[k]}</button>`).join('')}</div></div>`).join('')}</div>
+ <label for="dqq">Pregunta: en el primer rombo (suma = 7 O suma = 11), si la respuesta es <b>Falso</b>, ¿qué pasa?</label>
+ <select id="dqq"><option value="">Elige…</option><option value="a" ${S.d.diaQ === 'a' ? 'selected' : ''}>Escribe el mensaje de ganaste</option><option value="b" ${S.d.diaQ === 'b' ? 'selected' : ''}>Pasa al segundo rombo (2, 3 o 12)</option><option value="c" ${S.d.diaQ === 'c' ? 'selected' : ''}>Termina el algoritmo</option></select>
+ <div class="row"><button class="btn o" id="dok">Revisar y dibujar mi diagrama</button></div><div class="fb" id="fd"></div>
+ <div id="dwrap" style="display:none;margin-top:16px"><canvas class="flow" id="flow"></canvas></div></div>`;
+R.dia.bind = () => {
+  $('#dqs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.d.shapes[b.dataset.i] = b.dataset.k; save(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+  $('#dqq').onchange = e => { S.d.diaQ = e.target.value; save(); };
+  const draw = () => { $('#dwrap').style.display = 'block'; drawFlow($('#flow')); };
+  if (S.done.dia) draw();
+  $('#dok').onclick = () => { const m = []; document.querySelectorAll('.dq').forEach(x => x.classList.remove('wrong'));
+    DIA.forEach(([i, k]) => { if (S.d.shapes[i] !== k) { $('#dq' + i).classList.add('wrong'); if (!m.includes(SHWHY[k])) m.push(SHWHY[k]); } });
+    if (S.d.diaQ !== 'b') m.push('Pregunta: si la primera condición es falsa, el flujo sale por el lado F hacia el SiNo, donde está el segundo rombo.');
+    if (m.length) { err('dia'); return fb($('#fd'), 'bad', 'Las líneas en rojo tienen la figura equivocada:<br>' + m.join('<br>')); }
+    fb($('#fd'), 'ok', '¡Todas correctas! Este es tu diagrama, generado con tus líneas.'); draw(); if (!S.done.dia) setTimeout(() => complete('dia', 120, 'Ya ves tu algoritmo como un mapa. Ahora a probarlo a mano.'), 900); };
+};
+const drawFlow = (cv, forPdf) => {
+  const W = 720, L = S.d.pse, cx = 380, gy = 46, lin = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const H = 70 + lin.length * gy + 300; const k = 2; cv.width = W * k; cv.height = H * k; const x = cv.getContext('2d'); x.scale(k, k);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.lineWidth = 1.6; x.font = '12px Atkinson Hyperlegible, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const cut = (t, n = 26) => (t || '').length > n ? t.slice(0, n - 1) + '…' : (t || '');
+  const shape = (kind, X, Y, t, w = 210) => { const h = 30; x.beginPath();
+    const col = {term:'#3f50a5', proc:'#2a8fd3', io:'#11865a', dec:'#f7922f'}[kind]; x.strokeStyle = col; x.fillStyle = col + '22';
+    if (kind === 'term') { x.roundRect(X - w / 2, Y - h / 2, w, h, 15); }
+    else if (kind === 'proc') x.rect(X - w / 2, Y - h / 2, w, h);
+    else if (kind === 'io') { x.moveTo(X - w / 2 + 12, Y - h / 2); x.lineTo(X + w / 2, Y - h / 2); x.lineTo(X + w / 2 - 12, Y + h / 2); x.lineTo(X - w / 2, Y + h / 2); x.closePath(); }
+    else { x.moveTo(X, Y - 24); x.lineTo(X + w / 2, Y); x.lineTo(X, Y + 24); x.lineTo(X - w / 2, Y); x.closePath(); }
+    x.fill(); x.stroke(); x.fillStyle = '#1b1f3d'; x.fillText(cut(t, kind === 'dec' ? 24 : 30), X, Y); };
+  const ln = (pts, arrow = true) => { x.strokeStyle = '#555'; x.beginPath(); x.moveTo(...pts[0]); pts.slice(1).forEach(p => x.lineTo(...p)); x.stroke();
+    if (arrow) { const [a, b] = pts.slice(-2), an = Math.atan2(b[1] - a[1], b[0] - a[0]); x.fillStyle = '#555'; x.beginPath(); x.moveTo(...b); x.lineTo(b[0] - 8 * Math.cos(an - .4), b[1] - 8 * Math.sin(an - .4)); x.lineTo(b[0] - 8 * Math.cos(an + .4), b[1] - 8 * Math.sin(an + .4)); x.fill(); } };
+  const kinds = {0:'term', 1:'proc', 2:'io', 3:'proc', 4:'proc', 5:'proc', 6:'io', 7:'io', 8:'io'};
+  let y = 30; lin.forEach((i, n) => { shape(kinds[i], cx, y, L[i]); if (n < lin.length - 1) ln([[cx, y + 15], [cx, y + gy - 15]]); y += gy; });
+  const y1 = y + 12; ln([[cx, y - gy + 15], [cx, y1 - 24]]); shape('dec', cx, y1, (L[9] || '').replace(/^si\s+|\s+entonces$/gi, ''), 230);
+  x.fillStyle = '#11865a'; x.fillText('V', cx + 128, y1 - 10); x.fillStyle = '#c8324a'; x.fillText('F', cx - 128, y1 - 10);
+  const gx = 610, d2x = 190, y2 = y1 + 70; ln([[cx + 115, y1], [gx, y1], [gx, y2 - 15]]); shape('io', gx, y2, L[10], 190);
+  ln([[cx - 115, y1], [d2x, y1], [d2x, y2 - 24]]); shape('dec', d2x, y2, (L[12] || '').replace(/^si\s+|\s+entonces$/gi, ''), 250);
+  x.fillStyle = '#11865a'; x.fillText('V', d2x + 136, y2 - 10); x.fillStyle = '#c8324a'; x.fillText('F', d2x - 136, y2 - 10);
+  const y3 = y2 + 70, px = cx, qx = 80; ln([[d2x + 125, y2], [px, y2], [px, y3 - 15]]); shape('io', px, y3, L[13], 160);
+  ln([[d2x - 125, y2], [qx, y2], [qx, y3 - 15]]); shape('io', qx, y3, L[15], 140);
+  const y4 = y3 + 50, y5 = y4 + 30; ln([[qx, y3 + 15], [qx, y4], [cx, y4]], false); ln([[px, y3 + 15], [px, y5]], false); ln([[gx, y2 + 15], [gx, y5], [cx, y5]], false);
+  ln([[cx, y5], [cx, y5 + 30]]); shape('term', cx, y5 + 45, L[18], 160);
+};
+
+/* ================= MISIÓN 6: prueba de escritorio ================= */
+const PR = [[4, 3], [6, 5], [1, 1], [6, 6], [2, 4], null, null];
+R.pru = () => `<div class="card hi">${head(6, 'Una prueba de escritorio es "ser la computadora" con lápiz: sigues el algoritmo a mano, anotando el valor de cada variable y qué camino toma cada decisión. Las dos últimas filas las inventas tú.')}
+ <div class="tip"><b>Ojo con el SiNo:</b> si la primera condición es <b>V</b>, la segunda <b>no se evalúa</b> (el programa ni siquiera entra ahí). En ese caso elige "—".</div>
+ <div class="scroll"><table id="pt"><thead><tr><th>#</th><th>dado1</th><th>dado2</th><th>suma</th><th>¿suma = 7 O 11?</th><th>¿suma = 2, 3 O 12?</th><th>Resultado</th></tr></thead><tbody>
+ ${PR.map((p, r) => { const v = S.d.pru[r] || {}; const sel = (f, opts) => `<select data-r="${r}" data-f="${f}"><option value="">…</option>${opts.map(o => `<option ${v[f] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+  const dv = (f, val) => p ? `<b>${val}</b>` : `<input data-r="${r}" data-f="${f}" inputmode="numeric" maxlength="1" value="${esc(v[f] ?? '')}" style="width:56px">`;
+  return `<tr id="pr${r}"><td>${r + 1}</td><td>${dv('a', p && p[0])}</td><td>${dv('b', p && p[1])}</td><td><input data-r="${r}" data-f="s" inputmode="numeric" maxlength="2" value="${esc(v.s ?? '')}" style="width:64px"></td><td>${sel('c1', ['V', 'F'])}</td><td>${sel('c2', ['V', 'F', '—'])}</td><td>${sel('res', ['Gana', 'Pierde', 'Punto'])}</td></tr>`; }).join('')}
+ </tbody></table></div>
+ <div class="row"><button class="btn o" id="pok">Revisar mi prueba</button></div><div class="fb" id="fp"></div></div>`;
+R.pru.bind = () => {
+  document.querySelectorAll('#pt input').forEach(guard);
+  $('#pt').addEventListener('input', e => { const t = e.target; if (!t.dataset.r) return; const v = S.d.pru[t.dataset.r] = S.d.pru[t.dataset.r] || {}; v[t.dataset.f] = t.value; save(); });
+  $('#pok').onclick = () => { const m = []; PR.forEach((p, r) => { const v = S.d.pru[r] || {}, row = $('#pr' + r); row.querySelectorAll('td').forEach(td => td.className = '');
+    const a = p ? p[0] : +v.a, b = p ? p[1] : +v.b;
+    if (!p && !(a >= 1 && a <= 6 && b >= 1 && b <= 6)) { m.push(`Fila ${r + 1}: inventa valores de dado válidos (del 1 al 6).`); row.children[1].className = row.children[2].className = 'badc'; return; }
+    const s = a + b, c1 = (s === 7 || s === 11) ? 'V' : 'F', c2 = c1 === 'V' ? '—' : ((s === 2 || s === 3 || s === 12) ? 'V' : 'F'), res = verdict(s), bad = [];
+    if (+v.s !== s || v.s === '') { bad.push(3); m.push(`Fila ${r + 1}: ${a} + ${b} = ${s}.`); }
+    else { if (v.c1 !== c1) { bad.push(4); m.push(`Fila ${r + 1}: ¿${s} es 7 u 11? → ${c1}.`); }
+      if (v.c2 !== c2) { bad.push(5); m.push(`Fila ${r + 1}: ${c2 === '—' ? 'como la primera condición fue V, la segunda no se evalúa: va "—".' : `¿${s} es 2, 3 o 12? → ${c2}.`}`); }
+      if (v.res !== res) { bad.push(6); m.push(`Fila ${r + 1}: con ${s} el resultado es ${res}.`); } }
+    row.querySelectorAll('td').forEach((td, i) => { if (i >= 3) td.className = bad.includes(i) ? 'badc' : 'okc'; }); });
+    if (m.length) { err('pru'); return fb($('#fp'), 'bad', m.slice(0, 6).join('<br>') + (m.length > 6 ? '<br>…y ' + (m.length - 6) + ' más.' : '')); }
+    complete('pru', 130, 'Comprobaste a mano que tu algoritmo funciona. Ahora lo traducimos a Python.'); };
+};
+
+/* ================= MISIÓN 7: Python ================= */
+R.py = () => lineMission('py', PY, true, 'Escribe la línea de Python', 'Ahora traduces tu algoritmo a Python con Tkinter. Cuida la sangría (espacios al inicio): en Python define qué líneas van dentro de cada bloque. Muchas explicaciones de error vienen de errores reales de entregas pasadas.', 0);
+R.py.bind = () => lineBind('py', PY, true, () => { $('#extra').innerHTML = `<div class="tip">Compara con tu PSeInt: <b>&lt;-</b> se volvió <b>=</b>, <b>Aleatorio(1, 6)</b> se volvió <b>random.randint(1, 6)</b>, <b>Si … Entonces</b> se volvió <b>if …:</b> y <b>SiNo Si</b> se volvió <b>elif</b>.</div>`; if (!S.done.py) setTimeout(() => complete('py', 200, 'Tu programa está escrito. ¡Vamos a correrlo!'), 500); });
+
+/* ================= MISIÓN 8: ejecución (Python real con Pyodide) ================= */
+let PYO = null, pyLoading = null;
+const SHIM = `
+import sys, types, json
+_tk = types.ModuleType("tkinter")
+_W = []
+class _B:
+    def __init__(self, master=None, *a, **kw):
+        self.kind = type(self).__name__; self.opts = {}; self.packed = False; self.id = len(_W); _W.append(self)
+        self.config(**kw)
+    def pack(self, *a, **kw): self.packed = True
+    def grid(self, *a, **kw): self.packed = True
+    def place(self, *a, **kw): self.packed = True
+    def config(self, **kw):
+        for k in kw:
+            if k not in ("text","fg","bg","font","foreground","background","width","height","padx","pady","command","relief","cursor","activebackground","activeforeground","justify","anchor","state"):
+                raise Exception('TclError: unknown option "-' + k + '"')
+        self.opts.update(kw)
+    configure = config
+    def cget(self, k): return self.opts.get(k)
+class Tk(_B):
+    def __init__(self, *a, **kw):
+        super().__init__(None, **kw); self._t = "tk"; self._g = None
+    def title(self, t=None):
+        if t is not None: self._t = str(t)
+        return self._t
+    def geometry(self, g=None): self._g = g
+    def resizable(self, *a, **k): pass
+    def mainloop(self, *a): pass
+    def after(self, ms, f=None, *a):
+        if f: f(*a)
+class Label(_B): pass
+class Button(_B): pass
+class Frame(_B): pass
+for _n in ("Tk","Label","Button","Frame"): setattr(_tk, _n, globals()[_n])
+for _c in ("LEFT","RIGHT","TOP","BOTTOM","BOTH","X","Y","CENTER","FLAT","RAISED"): setattr(_tk, _c, _c.lower())
+sys.modules["tkinter"] = _tk
+def _snap():
+    root = next((w for w in _W if w.kind == "Tk"), None)
+    return json.dumps({"title": root._t if root else "tk", "geo": root._g if root else None,
+      "w": [{"id": w.id, "kind": w.kind, "text": str(w.opts.get("text", "")), "fg": str(w.opts.get("fg", w.opts.get("foreground", ""))), "font": str(w.opts.get("font", "")), "packed": w.packed, "cmd": callable(w.opts.get("command"))} for w in _W if w.kind != "Tk"]})
+def _click(i):
+    _W[i].opts["command"]()
+    return _snap()
+`;
+const loadPy = () => pyLoading || (pyLoading = new Promise((res, rej) => {
+  if (typeof WebAssembly !== 'object') return rej(new Error('sin WebAssembly'));
+  setTimeout(() => rej(new Error('tardó demasiado')), 90000);
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+  s.onload = () => loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}).then(p => { PYO = p; res(p); }, rej); s.onerror = rej; document.head.appendChild(s);
+}).catch(e => { pyLoading = null; throw e; }));
+const PYERR = {SyntaxError:'Error de sintaxis: algo está mal escrito (dos puntos, paréntesis, comillas o un = donde va ==).', IndentationError:'Error de sangría: los espacios al inicio de una línea no coinciden con su bloque.', NameError:'Usaste un nombre que Python no conoce: revisa la ortografía de variables y funciones.', AttributeError:'Pediste algo que no existe en ese objeto, como tk.TK o .confg: revisa mayúsculas y nombres de métodos.', TypeError:'Le pasaste un dato de tipo equivocado a una función.', Exception:'El programa se detuvo por un error.'};
+R.run = () => `<div class="card hi">${head(8, 'Aquí corre TU código, con un intérprete real de Python dentro de la página. La ventana de abajo es la que dibujaron tus líneas. Esta es tu evidencia oficial: las capturas de pantalla no cuentan, el informe registra cada tirada con su hora.')}
+ <div class="grid2"><div><div id="win"></div><div class="row" style="justify-content:center"><button class="btn o" id="rrun">Ejecutar mi código (F5)</button></div><div class="fb" id="fr"></div></div>
+ <div><h3>Registro de tiradas <span id="rc">${S.d.runs.length}</span>/10</h3><p class="lead">Lanza al menos <b>10 veces</b>. Revisa en cada tirada que el resultado coincida con las reglas.</p><div class="scroll runlog"><table><thead><tr><th>#</th><th>Hora</th><th>Dados</th><th>Suma</th><th>Mensaje</th></tr></thead><tbody id="rl"></tbody></table></div></div></div></div>`;
+R.run.bind = () => {
+  const code = S.d.py.join('\n');
+  const log = () => { $('#rl').innerHTML = S.d.runs.slice().reverse().map((r, j) => `<tr><td>${S.d.runs.length - j}</td><td>${hhmm(r.t)}</td><td>${esc(r.d)}</td><td>${esc(r.s)}</td><td>${esc(r.r)}</td></tr>`).join(''); $('#rc').textContent = S.d.runs.length; };
+  log();
+  const paint = snap => { const g = (snap.geo || '').match(/(\d+)x(\d+)/);
+    $('#win').innerHTML = `<div class="tkwin" style="${g ? `max-width:${Math.min(+g[1], 520)}px` : ''}"><div class="tkbar"><span>🪶 ${esc(snap.title)}</span><i></i><i></i><i></i></div><div class="tkbody" style="${g ? `min-height:${Math.min(+g[2], 420) - 30}px` : ''}">${snap.w.filter(w => w.packed && w.kind !== 'Frame').map(w => { const fs = ((w.font || '').match(/(\d+)/) || [])[1]; const st = `${w.fg ? 'color:' + esc(w.fg) + ';' : ''}${fs ? 'font-size:' + Math.round(fs * 1.33) + 'px;' : ''}`;
+      return w.kind === 'Button' ? `<button data-w="${w.id}" style="${st}">${esc(w.text)}</button>` : `<div style="${st}">${esc(w.text)}</div>`; }).join('')}</div></div>`; };
+  const record = snap => { const L = snap.w.filter(w => w.kind === 'Label'), get = re => (L.find(w => re.test(w.text)) || {}).text || '';
+    const d = get(/\d.*\d/), sm = get(/sum/i) || '', res = (L[L.length - 1] || {}).text || '';
+    S.d.runs.push({t:now(), d, s:sm, r:res}); save(); log();
+    const sv = +(sm.match(/\d+/) || [0])[0], dn = (d.match(/\d+/g) || []).map(Number), dv = dn.length >= 4 ? [dn[1], dn[3]] : dn.slice(-2);
+    if (dv.length === 2 && dv[0] + dv[1] !== sv) fb($('#fr'), 'bad', 'La suma mostrada no coincide con los dados. Revisa tu línea de suma.');
+    if (S.d.runs.length === 10 && !S.done.run) setTimeout(() => complete('run', 180, 'Tu programa corre y tienes la evidencia registrada.'), 500); };
+  const fallback = () => { S.d.runMode = 'simulación (sin conexión a Python)'; save();
+    const T = quoted(S.d.py[15]) || 'Simulador', msg = [quoted(S.d.py[9]), quoted(S.d.py[11]), quoted(S.d.py[13])];
+    const snap = {title:T, geo:(quoted(S.d.py[16])), w:[{id:0, kind:'Label', text:quoted(S.d.py[17]), packed:true, font:'16'}, {id:1, kind:'Button', text:quoted(S.d.py[19]), packed:true, cmd:true}, {id:2, kind:'Label', text:quoted(S.d.py[21]), packed:true}, {id:3, kind:'Label', text:quoted(S.d.py[23]), packed:true}, {id:4, kind:'Label', text:quoted(S.d.py[25]), packed:true, font:'14'}]};
+    paint(snap); $('#win').onclick = e => { if (!e.target.closest('[data-w]')) return; const a = r6(), b = r6(), s = a + b, v = verdict(s);
+      snap.w[2].text = `Dado 1: ${a}   Dado 2: ${b}`; snap.w[3].text = `Suma: ${s}`; snap.w[4].text = v === 'Gana' ? msg[0] : v === 'Pierde' ? msg[1] : msg[2]; snap.w[4].fg = v === 'Gana' ? 'green' : v === 'Pierde' ? 'red' : 'orange'; paint(snap); record(snap); }; };
+  $('#rrun').onclick = async () => {
+    fb($('#fr'), 'info', 'Cargando Python… La primera vez tarda entre 20 y 60 segundos. No cambies de pestaña.'); $('#rrun').disabled = true;
+    try { await loadPy(); } catch (e) { fb($('#fr'), 'info', 'No se pudo descargar el intérprete de Python (¿internet lento?). Usaré un simulador con tus mismos textos; el informe dirá que fue simulación.'); $('#rrun').disabled = false; return fallback(); }
+    try { PYO.runPython(SHIM); PYO.globals.set('_code', code); PYO.runPython('exec(compile(_code, "<tu_codigo>", "exec"), {"__name__": "__main__"})');
+      S.d.runMode = 'Python real (Pyodide)'; save();
+      const snap = JSON.parse(PYO.runPython('_snap()')); paint(snap); fb($('#fr'), 'ok', '¡Tu código corrió sin errores! Presiona el botón de TU ventana.'); say('¡Esa ventana la hiciste tú!', 'wow');
+      $('#win').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; try { const s2 = JSON.parse(PYO.runPython(`_click(${+b.dataset.w})`)); paint(s2); record(s2); } catch (er) { showPyErr(er); } };
+    } catch (e) { showPyErr(e); }
+    $('#rrun').disabled = false; };
+  const showPyErr = e => { const t = String(e.message || e), last = t.trim().split('\n').pop(), ln = (t.match(/"<tu_codigo>", line (\d+)/g) || []).pop(), typ = (last.match(/^(\w+)/) || [])[1];
+    err('run'); fb($('#fr'), 'bad', `<b>${esc(last)}</b>${ln ? '<br>En la línea ' + ln.match(/\d+/)[0] : ''}<br>${PYERR[typ] || PYERR.Exception}`); };
+};
+
+/* ================= MISIÓN 9: cazabugs ================= */
+const BUGS = [
+ {bad:'ventana = tk.TK()', msg:"AttributeError: module 'tkinter' has no attribute 'TK'", t:'AttributeError', fix:l => l === 'ventana=tk.Tk()', ind:0, why:'Python distingue mayúsculas: Tk lleva la k minúscula.'},
+ {bad:'if suma == 7 or suma == 11', msg:"SyntaxError: expected ':'", t:'SyntaxError', fix:l => l === 'if suma==7 or suma==11:', ind:0, why:'Toda línea que abre un bloque termina con dos puntos.'},
+ {bad:'etiqueta_resultado.confg(text="¡Ganaste!")', msg:"AttributeError: 'Label' object has no attribute 'confg'", t:'AttributeError', fix:l => RX('etiqueta_resultado\\.config\\(text=Q\\)').test(l), ind:0, why:'El método se llama config.'},
+ {bad:'if suma = 12:', msg:"SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?", t:'SyntaxError', fix:l => l === 'if suma==12:', ind:0, why:'Para comparar se usa ==.'},
+ {bad:'venta.title("Juego de dados")', msg:"NameError: name 'venta' is not defined. Did you mean: 'ventana'?", t:'NameError', fix:l => RX('ventana\\.title\\(Q\\)').test(l), ind:0, why:'La variable se llama ventana: un nombre mal escrito es otra variable que no existe.'},
+ {bad:'def lanzar_dados():\ndado1 = random.randint(1, 6)', msg:"IndentationError: expected an indented block after function definition on line 1", t:'IndentationError', fix:l => l === 'dado1=random.randint(1,6)', ind:4, why:'Lo que va dentro de la función lleva 4 espacios.', ask:'Escribe la segunda línea corregida (con su sangría)'}];
+R.bug = () => { const i = Object.keys(S.d.bugs).filter(k => S.d.bugs[k].ok).length, b = BUGS[i];
+  return `<div class="card hi">${head(9, 'Estos errores son <b>reales</b>: aparecieron en entregas de este proyecto. Para cada uno, identifica qué tipo de error es y escribe la línea corregida.')}
+  <div class="dots">${BUGS.map((_, j) => `<i class="${j < i ? 'y' : ''}"></i>`).join('')}</div>
+  ${b ? `<div class="ed" style="margin-top:14px"><div><div class="codebox">${b.bad.split('\n').map((l, j) => `<div><span class="n">${j + 1}</span>${hl(l, true)}</div>`).join('')}</div>
+   <div class="console" style="min-height:0;margin-top:10px;color:#ff8f8f">Traceback (most recent call last):\n  File "juego.py", line ${b.bad.split('\n').length}\n${esc(b.msg)}</div></div>
+   <div><label for="bt">¿Qué tipo de error es?</label><select id="bt"><option value="">Elige…</option>${['SyntaxError', 'NameError', 'AttributeError', 'IndentationError'].map(o => `<option>${o}</option>`).join('')}</select>
+   <label for="bl">${b.ask || 'Escribe la línea corregida'}</label><input class="stepin" id="bl">
+   <div class="row"><button class="btn o" id="bok">Comprobar</button></div><div class="fb" id="fbg"></div></div></div>` : '<p>¡Cazaste todos!</p>'}</div>`; };
+R.bug.bind = () => { const i = Object.keys(S.d.bugs).filter(k => S.d.bugs[k].ok).length, b = BUGS[i]; if (!b) return;
+  const inp = $('#bl'); guard(inp);
+  inp.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const p = inp.selectionStart; inp.value = inp.value.slice(0, p) + '    ' + inp.value.slice(p); inp.selectionStart = inp.selectionEnd = p + 4; } if (e.key === 'Enter') $('#bok').click(); });
+  $('#bok').onclick = () => { const t = $('#bt').value, raw = inp.value, lead = raw.match(/^ */)[0].length, l = compact(raw.trim()), m = [];
+    if (t !== b.t) m.push(`El tipo es <b>${b.t}</b>: lo dice la última línea del mensaje de error. Acostúmbrate a leerla primero.`);
+    if (lead !== b.ind) m.push(`La línea corregida lleva ${b.ind} espacios al inicio.`); else if (!b.fix(l)) m.push('La línea corregida todavía no es correcta. Pista: ' + b.why);
+    S.d.bugs[i] = S.d.bugs[i] || {tries:0}; S.d.bugs[i].tries++;
+    if (m.length) { err('bug'); save(); return fb($('#fbg'), 'bad', m.join('<br>')); }
+    S.d.bugs[i].ok = 1; S.d.bugs[i].fix = raw; save(); addXP(20); say(['¡Bicho aplastado!', 'Un bug menos en el mundo.', 'Detective nivel experto.'][i % 3], 'wow');
+    if (i + 1 === BUGS.length) complete('bug', 120, 'Ahora sabes leer mensajes de error. Esa es la habilidad número uno de un programador.'); else render(); };
+};
+
+/* ================= MISIÓN 10: reflexión ================= */
+const REF = ['Explica con tus palabras qué hace random.randint(1, 6) y por qué no usamos randint(0, 6).', '¿Por qué en Python la condición usa == y no =? ¿Qué pasaría si confundes los dos?', '¿Qué parte o qué error te costó más trabajo en esta práctica y cómo lo resolviste?', 'Si quisieras que el programa cuente cuántas partidas has ganado, ¿qué variable agregarías y en qué parte del código la actualizarías?'];
+R.ref = () => `<div class="card hi">${head(10, 'Cierra explicando lo que aprendiste. Escribe como si se lo contaras a un compañero que faltó. Mínimo 25 palabras por respuesta.')}
+ ${REF.map((q, i) => area('r' + i, (i + 1) + '. ' + q, S.d.ref[i], 4)).join('')}
+ <div class="row"><button class="btn o" id="rok">Guardar reflexión</button></div><div class="fb" id="fref"></div></div>`;
+R.ref.bind = () => { const ups = REF.map((_, i) => { guard($('#r' + i)); $('#r' + i).addEventListener('input', e => { S.d.ref[i] = e.target.value; save(); }); return live('r' + i, [['Al menos 25 palabras', v => wc(v) >= 25]]); });
+  $('#rok').onclick = () => { const bad = ups.map((u, i) => u() ? 0 : i + 1).filter(Boolean); if (bad.length) { err('ref'); return fb($('#fref'), 'bad', 'Desarrolla más la(s) respuesta(s) ' + bad.join(', ') + '.'); } complete('ref', 150, '¡Terminaste! Descarga tu informe.'); };
+};
+
+/* ================= MISIÓN 11: entrega ================= */
+R.fin = () => { const out = S.leaves.reduce((a, b) => a + b.ms, 0);
+  return `<div class="card hi">${head(11, '¡Lo lograste! Este es el resumen de tu trabajo. Descarga el PDF: ese es tu entregable.')}
+  <div class="stat"><div><b>${S.xp}</b><small>XP · ${esc(level()[1])}</small></div><div><b>${fmt(S.active)}</b><small>tiempo activo</small></div><div><b>${S.leaves.length}</b><small>salidas (${fmt(out)} fuera)</small></div><div><b>${S.paste}</b><small>intentos de pegar</small></div><div><b>${S.hints}</b><small>pistas usadas</small></div><div><b>${Object.values(S.errs).reduce((a, b) => a + b, 0)}</b><small>errores corregidos</small></div></div>
+  ${badgeCard()}
+  <div class="row"><button class="btn o" id="pdf">Descargar mi informe en PDF</button></div><div class="fb" id="fpdf"></div></div>`; };
+R.fin.bind = () => { if (!S.done.fin) { S.done.fin = now(); S.finished = now(); save(); confetti(); nav(); }
+  $('#pdf').onclick = async () => { fb($('#fpdf'), 'info', 'Generando tu PDF…');
+    try { await loadJsPDF(); makePDF(); fb($('#fpdf'), 'ok', 'Listo. Si no se descargó, revisa la carpeta Descargas o pide ayuda al maestro.' + (self !== top ? '<br><small>Nota: en la vista previa de Claude las descargas pueden estar bloqueadas; en la página publicada funcionan.</small>' : '')); }
+    catch (e) { fb($('#fpdf'), 'bad', 'No se pudo generar el PDF: ' + esc(e.message || e) + '. Avisa al maestro: tu avance sigue guardado.'); } };
+};
+const loadJsPDF = () => window.jspdf ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = res; s.onerror = () => rej(new Error('no cargó la librería de PDF')); document.head.appendChild(s); });
+const lat = s => String(s ?? '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
+const drawWin = () => { const c = document.createElement('canvas'), W = 420, H = 260, k = 2; c.width = W * k; c.height = H * k; const x = c.getContext('2d'); x.scale(k, k);
+  const last = S.d.runs[S.d.runs.length - 1] || {}; x.fillStyle = '#f0f0f0'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.fillRect(0, 0, W, 30); x.strokeStyle = '#bbb'; x.strokeRect(.5, .5, W - 1, H - 1);
+  x.fillStyle = '#000'; x.font = '13px Arial'; x.textBaseline = 'middle'; x.fillText(quoted(S.d.py[15]) || 'tk', 12, 15); x.textAlign = 'center';
+  x.font = '20px Arial'; x.fillText(quoted(S.d.py[17]), W / 2, 62); x.fillStyle = '#e1e1e1'; x.fillRect(W / 2 - 70, 88, 140, 30); x.strokeRect(W / 2 - 70, 88, 140, 30); x.fillStyle = '#000'; x.font = '14px Arial'; x.fillText(quoted(S.d.py[19]), W / 2, 103);
+  x.fillText(last.d || '', W / 2, 145); x.fillText(last.s || '', W / 2, 170); x.font = 'bold 18px Arial'; x.fillStyle = /gan/i.test(last.r) ? 'green' : /perd/i.test(last.r) ? 'red' : '#c77700'; x.fillText(last.r || '', W / 2, 205);
+  x.fillStyle = '#888'; x.font = '10px Arial'; x.fillText('Generado por la plataforma · ' + (last.t ? new Date(last.t).toLocaleString('es-MX') : ''), W / 2, 245); return c.toDataURL('image/png'); };
+const makePDF = () => {
+  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:'mm', format:'letter'}), PW = 216, PH = 279, M0 = 16, CW = PW - 2 * M0; let y = 0, page = 1;
+  const folio = (S.name + S.started).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36).toUpperCase();
+  const foot = () => { doc.setFontSize(8); doc.setTextColor(120); doc.text(lat(`${S.name} · ${S.group} · Folio ${folio}`), M0, PH - 8); doc.text('Página ' + page, PW - M0, PH - 8, {align:'right'}); doc.setTextColor(0); };
+  const need = h => { if (y + h > PH - 16) { foot(); doc.addPage(); page++; y = 18; } };
+  const H2 = (t, ex = 0) => { need(14 + ex); doc.setFillColor(63, 80, 165); doc.rect(M0, y, CW, 8, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(lat(t), M0 + 3, y + 5.5); doc.setTextColor(0); y += 12; };
+  const P = (t, o = {}) => { doc.setFont(o.mono ? 'courier' : 'helvetica', o.b ? 'bold' : 'normal'); doc.setFontSize(o.s || 10); const L = doc.splitTextToSize(lat(t), CW - (o.ind || 0)); L.forEach(l => { need(5); doc.text(l, M0 + (o.ind || 0), y); y += (o.s || 10) * .45; }); y += 2; };
+  const KV = (k, v) => { need(6); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(lat(k), M0, y); doc.setFont('helvetica', 'normal'); doc.text(lat(String(v)), M0 + 58, y); y += 5.5; };
+  doc.setFillColor(63, 80, 165); doc.rect(0, 0, PW, 44, 'F');
+  try { doc.addImage(LOGO, 'PNG', M0, 7, 30, 30); } catch (e) {}
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('Simulador de Dados', M0 + 36, 17); doc.setFontSize(11); doc.setFont('helvetica', 'normal');
+  doc.text(lat('Proyecto 3er parcial (semestre A) · Programación · Ciclo 2026-2027'), M0 + 36, 25); doc.text(lat('Christel House México · Maestro: Daniel Espinosa Basurto'), M0 + 36, 32); doc.setTextColor(0); y = 54;
+  KV('Alumno(a):', S.name); KV('Grupo / lista:', S.group + ' · No. ' + S.list); KV('Inicio:', new Date(S.started).toLocaleString('es-MX')); KV('Entrega:', new Date(S.finished || now()).toLocaleString('es-MX')); KV('Tiempo activo:', fmt(S.active)); KV('Nivel:', S.xp + ' XP · ' + level()[1]); y += 2;
+  H2('Informe de integridad'); const out = S.leaves.reduce((a, b) => a + b.ms, 0);
+  KV('Salidas de la plataforma:', S.leaves.length); KV('Tiempo total fuera:', fmt(out)); KV('Intentos de pegar/arrastrar:', S.paste); KV('Sesiones (recargas):', S.sessions); KV('Pistas usadas:', S.hints); KV('Líneas al 1er intento:', S.firstTry + ' de ' + (PSE.length + PY.length)); KV('Errores corregidos:', Object.entries(S.errs).map(([k, v]) => k + ' ' + v).join(', ') || '0'); KV('Ejecución de Python:', S.d.runMode || '-');
+  if (S.leaves.length) P('Detalle de salidas: ' + S.leaves.slice(0, 40).map((l, i) => `${i + 1}) ${hhmm(l.at)} durante ${fmt(l.ms)}${l.why ? ' (' + l.why + ')' : ''}`).join('; ') + (S.leaves.length > 40 ? '; ...' : ''), {s:9});
+  H2('1. Nombre del programa'); P(S.d.prog);
+  H2('2. Objetivo'); P(S.d.obj);
+  H2('3. Análisis'); P('Entradas', {b:1}); P(S.d.ent); P('Proceso', {b:1}); P(S.d.proc); P('Salidas', {b:1}); P(S.d.sal);
+  P('Variables', {b:1}); VARS.forEach(([n]) => { const v = S.d.vars[n] || {}; P(`${n}: ${v.t || ''}${v.a ? ` (de ${v.a} a ${v.b})` : ''}`, {ind:4}); });
+  H2('4. Algoritmo (PSeInt)'); S.d.pse.forEach((l, i) => P(String(i + 1).padStart(2) + '  ' + '    '.repeat(pseIndent(i)) + l, {mono:1, s:9}));
+  const fc = document.createElement('canvas'); drawFlow(fc); const ih = CW * fc.height / fc.width; H2('5. Diagrama de flujo', ih); need(ih); doc.addImage(fc.toDataURL('image/png'), 'PNG', M0, y, CW, ih); y += ih + 4;
+  H2('6. Prueba de escritorio'); PR.forEach((p, r) => { const v = S.d.pru[r] || {}; P(`${r + 1})  dado1=${p ? p[0] : v.a}  dado2=${p ? p[1] : v.b}  suma=${v.s}  ¿7 u 11?=${v.c1}  ¿2,3,12?=${v.c2}  resultado=${v.res}`, {mono:1, s:9}); });
+  H2('7. Código fuente (Python)'); S.d.py.forEach((l, i) => P(String(i + 1).padStart(2) + '  ' + l, {mono:1, s:9}));
+  H2('8. Ventana de ejecución', 70); need(70); doc.addImage(drawWin(), 'PNG', M0 + (CW - 105) / 2, y, 105, 65); y += 70;
+  P(`Tiradas registradas (${S.d.runs.length}):`, {b:1}); S.d.runs.forEach((r, i) => P(`${i + 1}) ${hhmm(r.t)}  ${r.d}  ·  ${r.s}  ·  ${r.r}`, {s:9, ind:2}));
+  H2('9. Cazabugs'); BUGS.forEach((b, i) => { const x = S.d.bugs[i] || {}; P(`${i + 1}) ${b.t}: "${b.bad.replace('\n', ' / ')}"  ->  corregido: "${(x.fix || '').trim()}"  (intentos: ${x.tries || 0})`, {s:9}); });
+  H2('10. Reflexión'); REF.forEach((q, i) => { P(q, {b:1, s:10}); P(S.d.ref[i]); });
+  need(20); y += 6; doc.line(M0, y, M0 + 70, y); doc.line(PW - M0 - 70, y, PW - M0, y); doc.setFontSize(9); doc.text(lat('Firma del alumno(a)'), M0, y + 5); doc.text(lat('Revisó: Mtro. Daniel Espinosa Basurto'), PW - M0 - 70, y + 5);
+  foot(); doc.save(lat(`Proyecto3P_Dados_${S.group.replace(/\W/g, '')}_${S.list}_${S.name.split(' ').slice(0, 2).join('_')}.pdf`).replace(/\s/g, '_'));
+};
+
+/* ---------- render ---------- */
+const pager = () => { const i = S.cur, p = M[i - 1], n = M[i + 1]; if (!i) return ''; return `<div class="pager">${p ? `<button class="btn g" data-go="${i - 1}">← Regresar: ${esc(p.t)}</button>` : '<span></span>'}${n && S.done[M[i].k] ? `<button class="btn" data-go="${i + 1}">Siguiente: ${esc(n.t)} →</button>` : ''}</div>`; };
+const render = () => { const m = M[S.cur], st = $('#stage'); st.innerHTML = pager() + R[m.k]() + pager(); R[m.k].bind && R[m.k].bind(); };
+if (!unlocked(S.cur)) S.cur = 0;
+nav(); hud(); render();
+if (S.name && S.sessions > 1) setTimeout(() => say('¡Qué bueno que volviste, ' + S.name.split(' ')[0] + '! Sigues donde te quedaste.'), 800);
+else if (!S.name) setTimeout(() => say('Hola, soy Dadín. Regístrate para empezar.'), 900);
+}
+</script>
+</body>
+</html>
